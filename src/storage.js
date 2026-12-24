@@ -13,6 +13,7 @@ const DEFAULT_CONFIG = {
     groqModel: 'qwen/qwen3.6-27b',
     groqImageModel: 'qwen/qwen3.6-27b',
     disableGroqThinking: true,
+    externalFastMode: false,
 };
 
 const DEFAULT_CREDENTIALS = {

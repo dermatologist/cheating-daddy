@@ -736,6 +736,7 @@ export class MainView extends LitElement {
         _localLlmModel: { state: true },
         _useCustomLocalLlmModel: { state: true },
         _whisperModel: { state: true },
+        _externalFastMode: { state: true },
         _showLocalHelp: { state: true },
         _preSessionError: { state: true },
     };
@@ -766,6 +767,7 @@ export class MainView extends LitElement {
         this._localLlmModel = 'unsloth/Qwen3.5-4B-GGUF:Q4_K_M';
         this._useCustomLocalLlmModel = false;
         this._whisperModel = 'tiny.en';
+        this._externalFastMode = false;
         this._preSessionError = null;
 
         this._animId = null;
@@ -801,6 +803,7 @@ export class MainView extends LitElement {
             this._groqModel = config.groqModel || 'qwen/qwen3.6-27b';
             this._groqImageModel = config.groqImageModel || 'qwen/qwen3.6-27b';
             this._disableGroqThinking = config.disableGroqThinking === true;
+            this._externalFastMode = config.externalFastMode === true;
 
             // Load local AI settings
             this._localLlmModel = prefs.localLlmModel || 'unsloth/Qwen3.5-4B-GGUF:Q4_K_M';
@@ -1028,6 +1031,12 @@ export class MainView extends LitElement {
     async _saveWhisperModel(val) {
         this._whisperModel = val;
         await cheatingDaddy.storage.updatePreference('whisperModel', val);
+        this.requestUpdate();
+    }
+
+    async _saveExternalFastMode(val) {
+        this._externalFastMode = val;
+        await cheatingDaddy.storage.updateConfig('externalFastMode', val);
         this.requestUpdate();
     }
 
@@ -1326,6 +1335,17 @@ export class MainView extends LitElement {
                                           Requires <code>EXT_API_BASE</code> (full chat-completions URL) and <code>EXT_API_MODEL</code> environment variables.
                                           Optional: <code>EXT_API_KEY</code> for Bearer auth. Set before launching the app.
                                       </div>
+                                      <label class="config-checkbox">
+                                          <input
+                                              type="checkbox"
+                                              .checked=${this._externalFastMode}
+                                              @change=${e => this._saveExternalFastMode(e.target.checked)}
+                                          />
+                                          <span class="config-checkbox-text">
+                                              <span class="config-summary-title">Fast mode</span>
+                                              <span class="config-summary-description">Faster responses with less reasoning</span>
+                                          </span>
+                                      </label>
                                   `
                                 : html`<div class="form-hint">Sizes include the vision model. Q4 uses less memory; Q8 preserves more quality.</div>`
                         }

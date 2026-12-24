@@ -86,6 +86,34 @@ function isExternalMode(model) {
     return model === '__external_hosted__';
 }
 
+// Generate reasoning options for external API based on model and fast mode
+function getExternalReasoningOptions(model, fastMode) {
+    if (!fastMode) {
+        return {};
+    }
+
+    // Model-specific reasoning control
+    const modelLower = model?.toLowerCase() || '';
+
+    // Qwen3 models support reasoning_effort and reasoning_format
+    if (modelLower.includes('qwen3')) {
+        return {
+            reasoning_effort: 'none',
+            reasoning_format: 'hidden',
+        };
+    }
+
+    // OpenAI GPT-OSS models support include_reasoning
+    if (modelLower.includes('gpt-oss') || modelLower.includes('gptoss')) {
+        return {
+            include_reasoning: false,
+        };
+    }
+
+    // Default: no special reasoning parameters for other models
+    return {};
+}
+
 // State variables (already declared at top of file)
 // llamaProcess, llamaBaseUrl, llamaModel, whisperProcess, whisperBaseUrl
 // externalBackend, localConversationHistory, currentSystemPrompt
@@ -331,8 +359,19 @@ async function requestLlama(messages, onText) {
             model: externalBackend.model,
             messages,
             stream: true,
-            max_tokens: 2048,
         };
+
+        // Add fast mode optimizations if enabled
+        if (externalBackend.fastMode) {
+            requestBody.max_tokens = 1024;
+            requestBody.temperature = 0.3;
+
+            // Add model-specific reasoning options
+            const reasoningOptions = getExternalReasoningOptions(externalBackend.model, true);
+            Object.assign(requestBody, reasoningOptions);
+        } else {
+            requestBody.max_tokens = 2048;
+        }
 
         const response = await fetch(externalBackend.endpoint, {
             method: 'POST',
@@ -597,8 +636,16 @@ async function initializeLocalSession(model, whisperModel, profile, customPrompt
                 throw new Error(validation.errors.join('; '));
             }
 
-            // Set external backend
-            externalBackend = validation.config;
+            // Load config to get fast mode setting
+            const { getConfig } = require('../storage');
+            const config = getConfig();
+            const fastMode = config.externalFastMode || false;
+
+            // Set external backend with fast mode
+            externalBackend = {
+                ...validation.config,
+                fastMode,
+            };
             llamaCacheSnapshot = new Set(); // No Llama cache for external mode
 
             // Only prepare Whisper files for external mode
