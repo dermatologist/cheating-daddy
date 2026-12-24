@@ -253,7 +253,8 @@ async function handleSpeechEnd(audioData) {
 async function readStreamingResponse(response, onText) {
     const decoder = new TextDecoder();
     let pendingText = '';
-    let fullText = '';
+    let fullContent = '';
+    let fullReasoning = '';
     let tokenCount = 0;
     let lineCount = 0;
 
@@ -261,7 +262,6 @@ async function readStreamingResponse(response, onText) {
 
     for await (const chunk of response.body) {
         const chunkText = decoder.decode(chunk, { stream: true });
-        console.log('[LocalAI] Received chunk:', { length: chunkText.length, preview: chunkText.substring(0, 200) });
 
         pendingText += chunkText;
         const lines = pendingText.split('\n');
@@ -270,17 +270,11 @@ async function readStreamingResponse(response, onText) {
         for (const line of lines) {
             lineCount++;
             if (!line.startsWith('data: ')) {
-                console.log('[LocalAI] Non-data line:', line.substring(0, 100));
                 continue;
             }
 
             const data = line.slice(6).trim();
-            if (!data) {
-                console.log('[LocalAI] Empty data line');
-                continue;
-            }
-            if (data === '[DONE]') {
-                console.log('[LocalAI] Received [DONE]');
+            if (!data || data === '[DONE]') {
                 continue;
             }
 
@@ -289,28 +283,31 @@ async function readStreamingResponse(response, onText) {
                 const choice = event.choices?.[0];
                 const delta = choice?.delta || {};
 
-                // Handle both content and reasoning fields (some models use reasoning for thinking)
+                // Handle both content and reasoning fields separately
                 const content = delta.content || '';
                 const reasoning = delta.reasoning || '';
-                const token = content || reasoning; // Use content if available, otherwise reasoning
 
-                if (!token) {
-                    console.log('[LocalAI] No token in event, delta:', JSON.stringify(delta));
-                    continue;
+                if (content) {
+                    fullContent += content;
+                    tokenCount++;
+                    // Send content update
+                    onText({ type: 'content', content: fullContent, reasoning: fullReasoning });
                 }
 
-                console.log('[LocalAI] Extracted token:', { fromContent: !!content, fromReasoning: !!reasoning, length: token.length });
-                fullText += token;
-                tokenCount++;
-                onText(fullText);
+                if (reasoning) {
+                    fullReasoning += reasoning;
+                    tokenCount++;
+                    // Send reasoning update
+                    onText({ type: 'reasoning', content: fullContent, reasoning: fullReasoning });
+                }
             } catch (e) {
                 console.error('[LocalAI] Failed to parse SSE event:', e, 'data:', data.substring(0, 100));
             }
         }
     }
 
-    console.log('[LocalAI] Streaming response complete:', { totalLines: lineCount, totalTokens: tokenCount, totalLength: fullText.length });
-    return fullText;
+    console.log('[LocalAI] Streaming response complete:', { totalLines: lineCount, totalTokens: tokenCount, contentLength: fullContent.length, reasoningLength: fullReasoning.length });
+    return { content: fullContent, reasoning: fullReasoning };
 }
 
 async function requestLlama(messages, onText) {
@@ -424,18 +421,33 @@ async function sendToLlama(transcription) {
         const messages = [{ role: 'system', content: currentSystemPrompt || 'You are a helpful assistant.' }, ...localConversationHistory];
 
         let isFirst = true;
-        const fullText = await requestLlama(messages, text => {
-            console.log('[LocalAI] Sending response to renderer:', { isFirst, textLength: text.length, textPreview: text.substring(0, 100) });
-            sendToRenderer(isFirst ? 'new-response' : 'update-response', text);
+        const result = await requestLlama(messages, data => {
+            // data is now an object: { type: 'content'|'reasoning', content: string, reasoning: string }
+            console.log('[LocalAI] Sending response to renderer:', {
+                isFirst,
+                type: data.type,
+                contentLength: data.content?.length || 0,
+                reasoningLength: data.reasoning?.length || 0
+            });
+            sendToRenderer(isFirst ? 'new-response' : 'update-response', data);
             isFirst = false;
         });
 
-        console.log('[LocalAI] Full response received:', { length: fullText.length, preview: fullText.substring(0, 200) });
+        // result is now { content, reasoning }
+        const fullContent = result.content || result; // backward compat
+        const fullReasoning = result.reasoning || '';
+        const fullText = fullContent.trim();
 
-        if (fullText.trim()) {
+        console.log('[LocalAI] Full response received:', {
+            contentLength: fullContent.length,
+            reasoningLength: fullReasoning.length,
+            preview: fullContent.substring(0, 200)
+        });
+
+        if (fullText) {
             localConversationHistory.push({
                 role: 'assistant',
-                content: fullText.trim(),
+                content: fullText,
             });
             saveConversationTurn(transcription, fullText);
         }

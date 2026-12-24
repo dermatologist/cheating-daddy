@@ -298,6 +298,84 @@ export class AssistantView extends LitElement {
             height: calc(100% + 2px);
             pointer-events: none;
         }
+
+        /* ── Split view for reasoning/content ── */
+
+        .split-view {
+            display: flex;
+            flex-direction: row;
+            height: 100%;
+            gap: var(--space-sm);
+        }
+
+        .split-pane {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+        }
+
+        .split-pane.reasoning-pane {
+            border-color: var(--border-strong);
+            background: var(--bg-elevated);
+        }
+
+        .pane-header {
+            padding: var(--space-sm) var(--space-md);
+            background: var(--bg-app);
+            border-bottom: 1px solid var(--border);
+            font-size: var(--font-size-xs);
+            font-family: var(--font-mono);
+            font-weight: var(--font-weight-semibold);
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .reasoning-pane .pane-header {
+            color: #f59e0b; /* amber-500 */
+        }
+
+        .content-pane .pane-header {
+            color: var(--accent);
+        }
+
+        .pane-content {
+            flex: 1;
+            padding: var(--space-md);
+            overflow-y: auto;
+            font-size: var(--response-font-size, 15px);
+            line-height: var(--line-height);
+            color: var(--text-primary);
+        }
+
+        .pane-content p {
+            margin: 0.6em 0;
+        }
+
+        .pane-content code {
+            background: var(--bg-app);
+            padding: 0.15em 0.4em;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.85em;
+        }
+
+        .pane-content pre {
+            background: var(--bg-app);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: var(--space-sm);
+            overflow-x: auto;
+        }
+
+        .pane-content pre code {
+            background: none;
+            padding: 0;
+        }
     `;
 
     static properties = {
@@ -656,8 +734,40 @@ export class AssistantView extends LitElement {
         const container = this.shadowRoot.querySelector('#responseContainer');
         if (container) {
             const currentResponse = this.getCurrentResponse();
-            const renderedResponse = this.renderMarkdown(currentResponse);
-            container.innerHTML = renderedResponse;
+
+            // Handle new format with reasoning/content separation
+            if (typeof currentResponse === 'object' && currentResponse !== null) {
+                const hasReasoning = currentResponse.reasoning && currentResponse.reasoning.trim();
+                const content = currentResponse.content || currentResponse;
+
+                if (hasReasoning) {
+                    // Split view: reasoning on left, content on right
+                    const renderedReasoning = this.renderMarkdown(currentResponse.reasoning);
+                    const renderedContent = this.renderMarkdown(content);
+
+                    container.innerHTML = `
+                        <div class="split-view">
+                            <div class="split-pane reasoning-pane">
+                                <div class="pane-header">Reasoning</div>
+                                <div class="pane-content">${renderedReasoning}</div>
+                            </div>
+                            <div class="split-pane content-pane">
+                                <div class="pane-header">Response</div>
+                                <div class="pane-content">${renderedContent}</div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    // Single view (no reasoning)
+                    const renderedResponse = this.renderMarkdown(content);
+                    container.innerHTML = renderedResponse;
+                }
+            } else {
+                // Old format (string)
+                const renderedResponse = this.renderMarkdown(currentResponse);
+                container.innerHTML = renderedResponse;
+            }
+
             if (this.shouldAnimateResponse) {
                 this.dispatchEvent(new CustomEvent('response-animation-complete', { bubbles: true, composed: true }));
             }

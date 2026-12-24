@@ -546,8 +546,22 @@ export class CheatingDaddyApp extends LitElement {
     }
 
     updateCurrentResponse(response) {
+        // Handle new format: { type, content, reasoning } or old format: string
         if (this.responses.length > 0) {
-            this.responses = [...this.responses.slice(0, -1), response];
+            const lastResponse = this.responses[this.responses.length - 1];
+
+            if (typeof response === 'object' && response !== null) {
+                // New format with reasoning/content separation
+                const updatedResponse = {
+                    ...lastResponse,
+                    content: response.content || lastResponse.content || '',
+                    reasoning: response.reasoning || lastResponse.reasoning || ''
+                };
+                this.responses = [...this.responses.slice(0, -1), updatedResponse];
+            } else {
+                // Old format (string)
+                this.responses = [...this.responses.slice(0, -1), response];
+            }
         } else {
             this.addNewResponse(response);
         }
