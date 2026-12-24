@@ -86,19 +86,10 @@ function isExternalMode(model) {
     return model === '__external_hosted__';
 }
 
-let llamaProcess = null;
-let llamaBaseUrl = null;
-let llamaModel = null;
-let whisperProcess = null;
-let whisperBaseUrl = null;
-let localConversationHistory = [];
-let currentSystemPrompt = null;
-let isLocalActive = false;
-let initializationController = null;
-let llamaCacheSnapshot = new Set();
-
-// External backend state
-let externalBackend = null; // { endpoint: string, model: string, apiKey?: string }
+// State variables (already declared at top of file)
+// llamaProcess, llamaBaseUrl, llamaModel, whisperProcess, whisperBaseUrl
+// externalBackend, localConversationHistory, currentSystemPrompt
+// isLocalActive, initializationController, llamaCacheSnapshot
 
 let isSpeaking = false;
 let speechBuffers = [];

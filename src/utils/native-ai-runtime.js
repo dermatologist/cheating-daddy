@@ -101,29 +101,59 @@ async function fileMatchesChecksum(filePath, expectedSha256) {
 
 async function downloadFile(url, destinationPath, onProgress, signal) {
     const temporaryPath = `${destinationPath}.download-${process.pid}-${Date.now()}`;
-    const response = await fetch(url, { redirect: 'follow', signal });
 
-    if (!response.ok || !response.body) {
-        throw new Error(`Download failed with HTTP ${response.status}: ${url}`);
-    }
-
-    const expectedBytes = Number(response.headers.get('content-length')) || 0;
-    let downloadedBytes = 0;
+    // Create an AbortController with a 60-second timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
 
     try {
-        const input = Readable.fromWeb(response.body);
-        const progressStream = new Transform({
-            transform(chunk, encoding, callback) {
-                downloadedBytes += chunk.length;
-                onProgress?.({ downloadedBytes, expectedBytes });
-                callback(null, chunk);
-            },
+        const response = await fetch(url, {
+            redirect: 'follow',
+            signal: controller.signal,
+            headers: {
+                'User-Agent': 'CheatingDaddy/0.9.0 (https://github.com/sohzm/cheating-daddy)'
+            }
         });
-        await pipeline(input, progressStream, fs.createWriteStream(temporaryPath, { flags: 'wx' }));
 
-        return temporaryPath;
+        if (!response.ok || !response.body) {
+            throw new Error(`Download failed with HTTP ${response.status}: ${url}`);
+        }
+
+        const expectedBytes = Number(response.headers.get('content-length')) || 0;
+        let downloadedBytes = 0;
+
+        try {
+            const input = Readable.fromWeb(response.body);
+            const progressStream = new Transform({
+                transform(chunk, encoding, callback) {
+                    downloadedBytes += chunk.length;
+                    onProgress?.({ downloadedBytes, expectedBytes });
+                    callback(null, chunk);
+                },
+            });
+            await pipeline(input, progressStream, fs.createWriteStream(temporaryPath, { flags: 'wx' }));
+
+            return temporaryPath;
+        } catch (error) {
+            fs.rmSync(temporaryPath, { force: true });
+            throw error;
+        }
     } catch (error) {
-        fs.rmSync(temporaryPath, { force: true });
+        clearTimeout(timeoutId);
+
+        // Provide more helpful error messages
+        if (error.name === 'AbortError') {
+            throw new Error(`Download timed out after 60 seconds. Please check your internet connection and try again.\n\nURL: ${url}\n\nIf you're behind a firewall or proxy, you may need to configure your network settings.`);
+        }
+
+        if (error.code === 'UND_ERR_CONNECT_TIMEOUT' || error.code === 'UND_ERR_SOCKET') {
+            throw new Error(`Connection timeout while downloading from ${url}\n\nPlease check:\n1. Your internet connection\n2. Firewall or proxy settings\n3. If the URL is accessible from your browser\n\nYou can also try downloading the model manually from Hugging Face and placing it in the models directory.`);
+        }
+
+        if (error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND') {
+            throw new Error(`Cannot connect to ${url}\n\nPlease check your internet connection and firewall settings.`);
+        }
+
         throw error;
     }
 }
