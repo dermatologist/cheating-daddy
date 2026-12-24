@@ -159,51 +159,13 @@ export class AssistantView extends LitElement {
             background: #444444;
         }
 
-        /* ── Response navigation strip ── */
-
-        .response-nav {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: var(--space-sm);
-            padding: var(--space-xs) var(--space-md);
-            border-top: 1px solid var(--border);
-            background: var(--bg-app);
+        .response-block {
+            padding: var(--space-md);
+            border-bottom: 1px solid var(--border);
         }
 
-        .nav-btn {
-            background: none;
-            border: none;
-            color: var(--text-muted);
-            cursor: pointer;
-            padding: var(--space-xs);
-            border-radius: var(--radius-sm);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: color var(--transition);
-        }
-
-        .nav-btn:hover:not(:disabled) {
-            color: var(--text-primary);
-        }
-
-        .nav-btn:disabled {
-            opacity: 0.25;
-            cursor: default;
-        }
-
-        .nav-btn svg {
-            width: 14px;
-            height: 14px;
-        }
-
-        .response-counter {
-            font-size: var(--font-size-xs);
-            color: var(--text-muted);
-            font-family: var(--font-mono);
-            min-width: 40px;
-            text-align: center;
+        .response-block:last-child {
+            border-bottom: none;
         }
 
         /* ── Bottom input bar ── */
@@ -469,30 +431,6 @@ export class AssistantView extends LitElement {
         return doc.body.innerHTML;
     }
 
-    navigateToPreviousResponse() {
-        if (this.currentResponseIndex > 0) {
-            this.currentResponseIndex--;
-            this.dispatchEvent(
-                new CustomEvent('response-index-changed', {
-                    detail: { index: this.currentResponseIndex },
-                })
-            );
-            this.requestUpdate();
-        }
-    }
-
-    navigateToNextResponse() {
-        if (this.currentResponseIndex < this.responses.length - 1) {
-            this.currentResponseIndex++;
-            this.dispatchEvent(
-                new CustomEvent('response-index-changed', {
-                    detail: { index: this.currentResponseIndex },
-                })
-            );
-            this.requestUpdate();
-        }
-    }
-
     scrollResponseUp() {
         const container = this.shadowRoot.querySelector('.response-container');
         if (container) {
@@ -515,13 +453,9 @@ export class AssistantView extends LitElement {
         if (window.require) {
             const { ipcRenderer } = window.require('electron');
 
-            this.handlePreviousResponse = () => this.navigateToPreviousResponse();
-            this.handleNextResponse = () => this.navigateToNextResponse();
             this.handleScrollUp = () => this.scrollResponseUp();
             this.handleScrollDown = () => this.scrollResponseDown();
 
-            ipcRenderer.on('navigate-previous-response', this.handlePreviousResponse);
-            ipcRenderer.on('navigate-next-response', this.handleNextResponse);
             ipcRenderer.on('scroll-response-up', this.handleScrollUp);
             ipcRenderer.on('scroll-response-down', this.handleScrollDown);
         }
@@ -533,8 +467,6 @@ export class AssistantView extends LitElement {
 
         if (window.require) {
             const { ipcRenderer } = window.require('electron');
-            if (this.handlePreviousResponse) ipcRenderer.removeListener('navigate-previous-response', this.handlePreviousResponse);
-            if (this.handleNextResponse) ipcRenderer.removeListener('navigate-next-response', this.handleNextResponse);
             if (this.handleScrollUp) ipcRenderer.removeListener('scroll-response-up', this.handleScrollUp);
             if (this.handleScrollDown) ipcRenderer.removeListener('scroll-response-down', this.handleScrollDown);
         }
@@ -740,52 +672,20 @@ export class AssistantView extends LitElement {
     updateResponseContent() {
         const container = this.shadowRoot.querySelector('#responseContainer');
         if (container) {
-            const currentResponse = this.getCurrentResponse();
+            // Render all responses
+            let htmlContent = '';
 
-            // Handle new format with reasoning/content separation
-            if (typeof currentResponse === 'object' && currentResponse !== null) {
-                const hasReasoning = currentResponse.reasoning && currentResponse.reasoning.trim();
-                const content = currentResponse.content || '';
-                const showSplitView = currentResponse.showSplitView !== false; // Default to true for external mode
+            this.responses.forEach((response, index) => {
+                const responseBlock = this.renderSingleResponse(response);
+                htmlContent += responseBlock;
+            });
 
-                if (showSplitView) {
-                    // Split view: reasoning on left, content on right
-                    const renderedReasoning = hasReasoning ? this.renderMarkdown(currentResponse.reasoning) : '<p class="empty-reasoning">No reasoning provided</p>';
-                    const renderedContent = this.renderMarkdown(content);
+            container.innerHTML = htmlContent;
 
-                    container.innerHTML = `
-                        <div class="split-view">
-                            <div class="split-pane reasoning-pane">
-                                <div class="pane-header">Reasoning</div>
-                                <div id="reasoningContent" class="pane-content">${renderedReasoning}</div>
-                            </div>
-                            <div class="split-pane content-pane">
-                                <div class="pane-header">Response</div>
-                                <div id="responseContent" class="pane-content">${renderedContent}</div>
-                            </div>
-                        </div>
-                    `;
-
-                    // Auto-scroll both panes to bottom
-                    setTimeout(() => {
-                        const reasoningPane = container.querySelector('#reasoningContent');
-                        const contentPane = container.querySelector('#responseContent');
-                        if (reasoningPane) reasoningPane.scrollTop = reasoningPane.scrollHeight;
-                        if (contentPane) contentPane.scrollTop = contentPane.scrollHeight;
-                    }, 0);
-                } else {
-                    // Single view (no reasoning)
-                    const renderedResponse = this.renderMarkdown(content);
-                    container.innerHTML = renderedResponse;
-                }
-            } else if (typeof currentResponse === 'string') {
-                // Old format (string)
-                const renderedResponse = this.renderMarkdown(currentResponse);
-                container.innerHTML = renderedResponse;
-            } else {
-                // Fallback for unexpected types
-                container.innerHTML = this.renderMarkdown(String(currentResponse));
-            }
+            // Auto-scroll to bottom after rendering
+            setTimeout(() => {
+                container.scrollTop = container.scrollHeight;
+            }, 0);
 
             if (this.shouldAnimateResponse) {
                 this.dispatchEvent(new CustomEvent('response-animation-complete', { bubbles: true, composed: true }));
@@ -793,27 +693,52 @@ export class AssistantView extends LitElement {
         }
     }
 
-    render() {
-        const hasMultipleResponses = this.responses.length > 1;
+    renderSingleResponse(response) {
+        // Handle new format with reasoning/content separation
+        if (typeof response === 'object' && response !== null) {
+            const hasReasoning = response.reasoning && response.reasoning.trim();
+            const content = response.content || '';
+            const showSplitView = response.showSplitView !== false; // Default to true for external mode
 
+            if (showSplitView) {
+                // Split view: reasoning on left, content on right
+                const renderedReasoning = hasReasoning
+                    ? this.renderMarkdown(response.reasoning)
+                    : '<p class="empty-reasoning">No reasoning provided</p>';
+                const renderedContent = this.renderMarkdown(content);
+
+                return `
+                    <div class="response-block">
+                        <div class="split-view">
+                            <div class="split-pane reasoning-pane">
+                                <div class="pane-header">Reasoning</div>
+                                <div class="pane-content">${renderedReasoning}</div>
+                            </div>
+                            <div class="split-pane content-pane">
+                                <div class="pane-header">Response</div>
+                                <div class="pane-content">${renderedContent}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Single view (no reasoning)
+                const renderedResponse = this.renderMarkdown(content);
+                return `<div class="response-block">${renderedResponse}</div>`;
+            }
+        } else if (typeof response === 'string') {
+            // Old format (string)
+            const renderedResponse = this.renderMarkdown(response);
+            return `<div class="response-block">${renderedResponse}</div>`;
+        } else {
+            // Fallback for unexpected types
+            return `<div class="response-block">${this.renderMarkdown(String(response))}</div>`;
+        }
+    }
+
+    render() {
         return html`
             <div class="response-container" id="responseContainer"></div>
-
-            ${hasMultipleResponses ? html`
-                <div class="response-nav">
-                    <button class="nav-btn" @click=${this.navigateToPreviousResponse} ?disabled=${this.currentResponseIndex <= 0} title="Previous response">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
-                        </svg>
-                    </button>
-                    <span class="response-counter">${this.currentResponseIndex + 1} of ${this.responses.length}</span>
-                    <button class="nav-btn" @click=${this.navigateToNextResponse} ?disabled=${this.currentResponseIndex >= this.responses.length - 1} title="Next response">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
-                        </svg>
-                    </button>
-                </div>
-            ` : ''}
 
             <div class="input-bar">
                 <div class="input-bar-inner">

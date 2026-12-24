@@ -113,7 +113,6 @@ See current prices at [cheatingdaddy.com](https://cheatingdaddy.com/#pricing).
 | Show or hide                     | `Cmd` + `\`                     | `Ctrl` + `\`                     |
 | Toggle click-through             | `Cmd` + `M`                     | `Ctrl` + `M`                     |
 | Send a manual prompt / next step | `Cmd` + `Enter`                 | `Ctrl` + `Enter`                 |
-| Previous / next response         | `Cmd` + `[` / `]`               | `Ctrl` + `[` / `]`               |
 | Scroll response                  | `Cmd` + `Shift` + `Up` / `Down` | `Ctrl` + `Shift` + `Up` / `Down` |
 | Emergency erase                  | `Cmd` + `Shift` + `E`           | `Ctrl` + `Shift` + `E`           |
 
