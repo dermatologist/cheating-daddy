@@ -686,6 +686,15 @@ export class CheatingDaddyApp extends LitElement {
     async handleProfileChange(profile) {
         this.selectedProfile = profile;
         await cheatingDaddy.storage.updatePreference('selectedProfile', profile);
+
+        // Reinitialize the AI session with the new profile if currently running
+        if (this.isRunning) {
+            // Stop the current session
+            await this.handleStop();
+
+            // Restart with the new profile
+            await this.handleStart();
+        }
     }
 
     async handleLanguageChange(language) {

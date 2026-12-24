@@ -32,9 +32,20 @@ let currentSystemPrompt = null;
 
 function formatSpeakerResults(results) {
     let text = '';
+
+    // Use appropriate speaker labels based on profile
+    const speakerLabels = {
+        interview: { speaker1: 'Interviewer', speaker2: 'Candidate' },
+        research: { speaker1: 'Colleague', speaker2: 'You' },
+        meeting: { speaker1: 'Participant', speaker2: 'You' },
+        presentation: { speaker1: 'Audience', speaker2: 'You' },
+        negotiation: { speaker1: 'Other party', speaker2: 'You' },
+        exam: { speaker1: 'Question', speaker2: 'Answer' },
+    }[currentProfile || 'interview'];
+
     for (const result of results) {
         if (result.transcript && result.speakerId) {
-            const speakerLabel = result.speakerId === 1 ? 'Interviewer' : 'Candidate';
+            const speakerLabel = result.speakerId === 1 ? speakerLabels.speaker1 : speakerLabels.speaker2;
             text += `[${speakerLabel}]: ${result.transcript}\n`;
         }
     }
@@ -73,7 +84,19 @@ function buildContextMessage() {
 
     if (validTurns.length === 0) return null;
 
-    const contextLines = validTurns.map(turn => `[Interviewer]: ${turn.transcription.trim()}\n[Your answer]: ${turn.ai_response.trim()}`);
+    // Use appropriate speaker labels based on profile
+    const speakerLabels = {
+        interview: { speaker1: 'Interviewer', speaker2: 'Candidate' },
+        research: { speaker1: 'Colleague', speaker2: 'You' },
+        meeting: { speaker1: 'Participant', speaker2: 'You' },
+        presentation: { speaker1: 'Audience', speaker2: 'You' },
+        negotiation: { speaker1: 'Other party', speaker2: 'You' },
+        exam: { speaker1: 'Question', speaker2: 'Answer' },
+    }[currentProfile || 'interview'];
+
+    const contextLines = validTurns.map(turn =>
+        `[${speakerLabels.speaker1}]: ${turn.transcription.trim()}\n[${speakerLabels.speaker2}]: ${turn.ai_response.trim()}`
+    );
 
     return `Session reconnected. Here's the conversation so far:\n\n${contextLines.join('\n\n')}\n\nContinue from here.`;
 }
