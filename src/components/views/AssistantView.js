@@ -696,36 +696,10 @@ export class AssistantView extends LitElement {
     renderSingleResponse(response) {
         // Handle new format with reasoning/content separation
         if (typeof response === 'object' && response !== null) {
-            const hasReasoning = response.reasoning && response.reasoning.trim();
             const content = response.content || '';
-            const showSplitView = response.showSplitView !== false; // Default to true for external mode
-
-            if (showSplitView) {
-                // Split view: reasoning on left, content on right
-                const renderedReasoning = hasReasoning
-                    ? this.renderMarkdown(response.reasoning)
-                    : '<p class="empty-reasoning">No reasoning provided</p>';
-                const renderedContent = this.renderMarkdown(content);
-
-                return `
-                    <div class="response-block">
-                        <div class="split-view">
-                            <div class="split-pane reasoning-pane">
-                                <div class="pane-header">Reasoning</div>
-                                <div class="pane-content">${renderedReasoning}</div>
-                            </div>
-                            <div class="split-pane content-pane">
-                                <div class="pane-header">Response</div>
-                                <div class="pane-content">${renderedContent}</div>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            } else {
-                // Single view (no reasoning)
-                const renderedResponse = this.renderMarkdown(content);
-                return `<div class="response-block">${renderedResponse}</div>`;
-            }
+            // Always show only the response content, ignore reasoning
+            const renderedResponse = this.renderMarkdown(content);
+            return `<div class="response-block">${renderedResponse}</div>`;
         } else if (typeof response === 'string') {
             // Old format (string)
             const renderedResponse = this.renderMarkdown(response);
