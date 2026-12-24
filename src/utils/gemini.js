@@ -178,7 +178,7 @@ function getCurrentSessionData() {
     };
 }
 
-async function getEnabledTools() {
+async function getEnabledTools(selectedProfile = 'interview') {
     const tools = [];
 
     // Check if Google Search is enabled (default: true)
@@ -193,7 +193,6 @@ async function getEnabledTools() {
     }
 
     // Academic Search is ONLY enabled for research profile
-    const selectedProfile = await getStoredSetting('selectedProfile', 'interview');
     console.log('Profile:', selectedProfile);
 
     // Enable academic search ONLY for research profile
@@ -687,7 +686,7 @@ async function initializeGeminiSession(apiKey, customPrompt = '', profile = 'int
     });
 
     // Get enabled tools first to determine Google Search status
-    const enabledTools = await getEnabledTools();
+    const enabledTools = await getEnabledTools(profile);
     const googleSearchEnabled = enabledTools.some(tool => tool.googleSearch);
 
     const systemPrompt = getSystemPrompt(profile, customPrompt, googleSearchEnabled);
