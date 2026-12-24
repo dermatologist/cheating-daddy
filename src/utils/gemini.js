@@ -169,19 +169,18 @@ async function getEnabledTools() {
         console.log('Google Search tool disabled');
     }
 
-    // Check if Academic Search is enabled (default: true for research profile, false otherwise)
-    const academicSearchEnabled = await getStoredSetting('academicSearchEnabled', 'false');
+    // Academic Search is ONLY enabled for research profile
     const selectedProfile = await getStoredSetting('selectedProfile', 'interview');
-    console.log('Academic Search enabled:', academicSearchEnabled, 'Profile:', selectedProfile);
+    console.log('Profile:', selectedProfile);
 
-    // Enable academic search if explicitly enabled OR if using research profile
-    const shouldEnableAcademicSearch = academicSearchEnabled === 'true' || selectedProfile === 'research';
+    // Enable academic search ONLY for research profile
+    const shouldEnableAcademicSearch = selectedProfile === 'research';
 
     if (shouldEnableAcademicSearch) {
         tools.push({ academicSearch: {} });
-        console.log('Added Academic Search tool');
+        console.log('Added Academic Search tool (research profile)');
     } else {
-        console.log('Academic Search tool disabled');
+        console.log('Academic Search tool disabled (not research profile)');
     }
 
     return tools;

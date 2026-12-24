@@ -52,7 +52,7 @@ Use it for:
 - **[System design interviews](https://cheatingdaddy.com/for/system-design-interviews)**
 - **[Behavioral interviews](https://cheatingdaddy.com/for/behavioral-interviews)**
 - **Product management, consulting case and finance interviews**
-- **[Sales calls](https://cheatingdaddy.com/for/sales-calls) and negotiations**
+- **[Research meetings](https://cheatingdaddy.com/for/research-meetings) and negotiations**
 - **[Meetings and presentations](https://cheatingdaddy.com/for/meetings)**
 
 It works with Zoom, Google Meet, Microsoft Teams and any other app that plays audio and shows on your screen.
@@ -65,7 +65,7 @@ It works with Zoom, Google Meet, Microsoft Teams and any other app that plays au
 - **Click-through overlay:** keep typing in your editor or browser through the assistant, without switching windows.
 - **Stays out of the way:** hidden from the Windows taskbar, plus a [System Host build](https://cheatingdaddy.com/download) with a neutral name and icon.
 - **Personalized answers:** add your resume, the job description, company info or any other context.
-- **Profiles:** interview, sales call, business meeting, presentation and negotiation.
+- **Profiles:** interview, research meeting, business meeting, presentation and negotiation.
 - **Keyboard-first:** move, hide and control everything with shortcuts.
 - **Run it your way:** fully [local with no API key](https://cheatingdaddy.com/help/local-mode), free with your own Gemini or Groq API key, or Cheating Daddy Cloud with no setup.
 - **Externally hosted models:** use any OpenAI-compatible API (e.g., Ollama, LM Studio, vLLM) for language and vision while keeping Whisper transcription local. Configure via environment variables—no API keys stored in the app.

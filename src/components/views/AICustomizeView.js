@@ -71,7 +71,7 @@ export class AICustomizeView extends LitElement {
     _getProfileName(profile) {
         const names = {
             interview: 'Job Interview',
-            sales: 'Sales Call',
+            research: 'Research Meeting',
             meeting: 'Business Meeting',
             presentation: 'Presentation',
             negotiation: 'Negotiation',
@@ -83,7 +83,7 @@ export class AICustomizeView extends LitElement {
     render() {
         const profiles = [
             { value: 'interview', label: 'Job Interview' },
-            { value: 'sales', label: 'Sales Call' },
+            { value: 'research', label: 'Research Meeting' },
             { value: 'meeting', label: 'Business Meeting' },
             { value: 'presentation', label: 'Presentation' },
             { value: 'negotiation', label: 'Negotiation' },

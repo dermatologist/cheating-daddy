@@ -950,7 +950,7 @@ export class CheatingDaddyApp extends LitElement {
 
         const profileLabels = {
             interview: 'Interview',
-            sales: 'Sales Call',
+            research: 'Research',
             meeting: 'Meeting',
             presentation: 'Presentation',
             negotiation: 'Negotiation',
