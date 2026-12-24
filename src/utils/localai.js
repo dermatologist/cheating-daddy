@@ -807,13 +807,17 @@ async function sendLocalImage(base64Data, prompt) {
         ];
 
         let isFirst = true;
-        const fullText = await requestLlama(messages, text => {
-            sendToRenderer(isFirst ? 'new-response' : 'update-response', text);
+        const result = await requestLlama(messages, data => {
+            sendToRenderer(isFirst ? 'new-response' : 'update-response', data);
             isFirst = false;
         });
 
-        if (fullText.trim()) {
-            localConversationHistory.push({ role: 'assistant', content: fullText.trim() });
+        // result is now { content, reasoning }
+        const fullContent = (result && typeof result === 'object') ? (result.content || '') : String(result || '');
+        const fullText = fullContent.trim();
+
+        if (fullText) {
+            localConversationHistory.push({ role: 'assistant', content: fullText });
             saveConversationTurn(prompt, fullText);
         }
 
