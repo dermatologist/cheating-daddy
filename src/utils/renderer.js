@@ -162,6 +162,9 @@ async function initializeLocal(profile = 'interview') {
     const whisperModel = prefs.whisperModel || 'tiny.en';
     const customPrompt = prefs.customPrompt || '';
 
+    console.log('[Renderer] initializeLocal - prefs.localLlmModel:', prefs.localLlmModel);
+    console.log('[Renderer] initializeLocal - using model:', localLlmModel);
+
     const success = await ipcRenderer.invoke('initialize-local', localLlmModel, whisperModel, profile, customPrompt);
     if (success) {
         cheatingDaddy.setStatus('Local AI Live');
