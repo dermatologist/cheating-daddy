@@ -546,7 +546,7 @@ export class CheatingDaddyApp extends LitElement {
     }
 
     updateCurrentResponse(response) {
-        // Handle new format: { type, content, reasoning } or old format: string
+        // Handle new format: { type, content, reasoning, showSplitView } or old format: string
         if (this.responses.length > 0) {
             const lastResponse = this.responses[this.responses.length - 1];
 
@@ -555,7 +555,8 @@ export class CheatingDaddyApp extends LitElement {
                 const updatedResponse = {
                     ...lastResponse,
                     content: response.content || lastResponse.content || '',
-                    reasoning: response.reasoning || lastResponse.reasoning || ''
+                    reasoning: response.reasoning || lastResponse.reasoning || '',
+                    showSplitView: response.showSplitView !== undefined ? response.showSplitView : true
                 };
                 this.responses = [...this.responses.slice(0, -1), updatedResponse];
             } else {

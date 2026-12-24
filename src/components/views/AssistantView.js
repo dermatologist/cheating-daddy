@@ -343,6 +343,13 @@ export class AssistantView extends LitElement {
             color: var(--accent);
         }
 
+        .empty-reasoning {
+            color: var(--text-muted);
+            font-style: italic;
+            font-size: 0.9em;
+            padding: var(--space-md);
+        }
+
         .pane-content {
             flex: 1;
             padding: var(--space-md);
@@ -739,10 +746,11 @@ export class AssistantView extends LitElement {
             if (typeof currentResponse === 'object' && currentResponse !== null) {
                 const hasReasoning = currentResponse.reasoning && currentResponse.reasoning.trim();
                 const content = currentResponse.content || '';
+                const showSplitView = currentResponse.showSplitView !== false; // Default to true for external mode
 
-                if (hasReasoning) {
+                if (showSplitView) {
                     // Split view: reasoning on left, content on right
-                    const renderedReasoning = this.renderMarkdown(currentResponse.reasoning);
+                    const renderedReasoning = hasReasoning ? this.renderMarkdown(currentResponse.reasoning) : '<p class="empty-reasoning">No reasoning provided</p>';
                     const renderedContent = this.renderMarkdown(content);
 
                     container.innerHTML = `

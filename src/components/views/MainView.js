@@ -736,7 +736,7 @@ export class MainView extends LitElement {
         _localLlmModel: { state: true },
         _useCustomLocalLlmModel: { state: true },
         _whisperModel: { state: true },
-        _externalFastMode: { state: true },
+        _externalReasoningEffort: { state: true },
         _showLocalHelp: { state: true },
         _preSessionError: { state: true },
     };
@@ -767,7 +767,7 @@ export class MainView extends LitElement {
         this._localLlmModel = 'unsloth/Qwen3.5-4B-GGUF:Q4_K_M';
         this._useCustomLocalLlmModel = false;
         this._whisperModel = 'tiny.en';
-        this._externalFastMode = false;
+        this._externalReasoningEffort = 'full';
         this._preSessionError = null;
 
         this._animId = null;
@@ -803,7 +803,7 @@ export class MainView extends LitElement {
             this._groqModel = config.groqModel || 'qwen/qwen3.6-27b';
             this._groqImageModel = config.groqImageModel || 'qwen/qwen3.6-27b';
             this._disableGroqThinking = config.disableGroqThinking === true;
-            this._externalFastMode = config.externalFastMode === true;
+            this._externalReasoningEffort = config.externalReasoningEffort || 'full';
 
             // Load local AI settings
             this._localLlmModel = prefs.localLlmModel || 'unsloth/Qwen3.5-4B-GGUF:Q4_K_M';
@@ -1034,9 +1034,9 @@ export class MainView extends LitElement {
         this.requestUpdate();
     }
 
-    async _saveExternalFastMode(val) {
-        this._externalFastMode = val;
-        await cheatingDaddy.storage.updateConfig('externalFastMode', val);
+    async _saveExternalReasoningEffort(val) {
+        this._externalReasoningEffort = val;
+        await cheatingDaddy.storage.updateConfig('externalReasoningEffort', val);
         this.requestUpdate();
     }
 
@@ -1335,17 +1335,14 @@ export class MainView extends LitElement {
                                           Requires <code>EXT_API_BASE</code> (full chat-completions URL) and <code>EXT_API_MODEL</code> environment variables.
                                           Optional: <code>EXT_API_KEY</code> for Bearer auth. Set before launching the app.
                                       </div>
-                                      <label class="config-checkbox">
-                                          <input
-                                              type="checkbox"
-                                              .checked=${this._externalFastMode}
-                                              @change=${e => this._saveExternalFastMode(e.target.checked)}
-                                          />
-                                          <span class="config-checkbox-text">
-                                              <span class="config-summary-title">Fast mode</span>
-                                              <span class="config-summary-description">Faster responses with less reasoning</span>
-                                          </span>
-                                      </label>
+                                      <div class="form-group">
+                                          <label class="form-label">Reasoning Effort</label>
+                                          <select .value=${this._externalReasoningEffort} @change=${e => this._saveExternalReasoningEffort(e.target.value)}>
+                                              <option value="full">Full (most thoughtful, slower)</option>
+                                              <option value="low">Low (balanced speed and reasoning)</option>
+                                              <option value="none">None (fastest, no reasoning)</option>
+                                          </select>
+                                      </div>
                                   `
                                 : html`<div class="form-hint">Sizes include the vision model. Q4 uses less memory; Q8 preserves more quality.</div>`
                         }

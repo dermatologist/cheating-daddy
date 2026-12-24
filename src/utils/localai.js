@@ -86,9 +86,9 @@ function isExternalMode(model) {
     return model === '__external_hosted__';
 }
 
-// Generate reasoning options for external API based on model and fast mode
-function getExternalReasoningOptions(model, fastMode) {
-    if (!fastMode) {
+// Generate reasoning options for external API based on model and reasoning effort
+function getExternalReasoningOptions(model, reasoningEffort) {
+    if (reasoningEffort === 'full') {
         return {};
     }
 
@@ -98,20 +98,32 @@ function getExternalReasoningOptions(model, fastMode) {
     // Qwen3 models support reasoning_effort and reasoning_format
     if (modelLower.includes('qwen3')) {
         return {
-            reasoning_effort: 'none',
-            reasoning_format: 'hidden',
+            reasoning_effort: reasoningEffort === 'none' ? 'none' : 'low',
+            reasoning_format: 'json',
         };
     }
 
     // OpenAI GPT-OSS models support include_reasoning
     if (modelLower.includes('gpt-oss') || modelLower.includes('gptoss')) {
         return {
-            include_reasoning: false,
+            include_reasoning: reasoningEffort !== 'none',
         };
     }
 
     // Default: no special reasoning parameters for other models
     return {};
+}
+
+// Get speed optimizations based on reasoning effort
+function getSpeedOptimizations(reasoningEffort) {
+    if (reasoningEffort === 'full') {
+        return {};
+    }
+
+    return {
+        max_tokens: reasoningEffort === 'none' ? 1024 : 1536,
+        temperature: reasoningEffort === 'none' ? 0.3 : 0.5,
+    };
 }
 
 // State variables (already declared at top of file)
@@ -313,18 +325,26 @@ async function readStreamingResponse(response, onText) {
                 const content = delta.content || '';
                 const reasoning = delta.reasoning || '';
 
+                // Always show split view for external mode
+                const responsePayload = {
+                    type: content ? 'content' : 'reasoning',
+                    content: fullContent,
+                    reasoning: fullReasoning,
+                    showSplitView: true,
+                };
+
                 if (content) {
                     fullContent += content;
                     tokenCount++;
                     // Send content update
-                    onText({ type: 'content', content: fullContent, reasoning: fullReasoning });
+                    onText(responsePayload);
                 }
 
                 if (reasoning) {
                     fullReasoning += reasoning;
                     tokenCount++;
                     // Send reasoning update
-                    onText({ type: 'reasoning', content: fullContent, reasoning: fullReasoning });
+                    onText(responsePayload);
                 }
             } catch (e) {
                 console.error('[LocalAI] Failed to parse SSE event:', e, 'data:', data.substring(0, 100));
@@ -361,15 +381,17 @@ async function requestLlama(messages, onText) {
             stream: true,
         };
 
-        // Add fast mode optimizations if enabled
-        if (externalBackend.fastMode) {
-            requestBody.max_tokens = 1024;
-            requestBody.temperature = 0.3;
+        // Add reasoning effort and speed optimizations
+        const reasoningEffort = externalBackend.reasoningEffort || 'full';
+        const speedOptimizations = getSpeedOptimizations(reasoningEffort);
+        Object.assign(requestBody, speedOptimizations);
 
-            // Add model-specific reasoning options
-            const reasoningOptions = getExternalReasoningOptions(externalBackend.model, true);
-            Object.assign(requestBody, reasoningOptions);
-        } else {
+        // Add model-specific reasoning options
+        const reasoningOptions = getExternalReasoningOptions(externalBackend.model, reasoningEffort);
+        Object.assign(requestBody, reasoningOptions);
+
+        // Set default max_tokens if not already set by optimizations
+        if (!requestBody.max_tokens) {
             requestBody.max_tokens = 2048;
         }
 
@@ -636,15 +658,15 @@ async function initializeLocalSession(model, whisperModel, profile, customPrompt
                 throw new Error(validation.errors.join('; '));
             }
 
-            // Load config to get fast mode setting
+            // Load config to get reasoning effort setting
             const { getConfig } = require('../storage');
             const config = getConfig();
-            const fastMode = config.externalFastMode || false;
+            const reasoningEffort = config.externalReasoningEffort || 'full';
 
-            // Set external backend with fast mode
+            // Set external backend with reasoning effort
             externalBackend = {
                 ...validation.config,
-                fastMode,
+                reasoningEffort,
             };
             llamaCacheSnapshot = new Set(); // No Llama cache for external mode
 
