@@ -738,7 +738,7 @@ export class AssistantView extends LitElement {
             // Handle new format with reasoning/content separation
             if (typeof currentResponse === 'object' && currentResponse !== null) {
                 const hasReasoning = currentResponse.reasoning && currentResponse.reasoning.trim();
-                const content = currentResponse.content || currentResponse;
+                const content = currentResponse.content || '';
 
                 if (hasReasoning) {
                     // Split view: reasoning on left, content on right
@@ -749,23 +749,34 @@ export class AssistantView extends LitElement {
                         <div class="split-view">
                             <div class="split-pane reasoning-pane">
                                 <div class="pane-header">Reasoning</div>
-                                <div class="pane-content">${renderedReasoning}</div>
+                                <div id="reasoningContent" class="pane-content">${renderedReasoning}</div>
                             </div>
                             <div class="split-pane content-pane">
                                 <div class="pane-header">Response</div>
-                                <div class="pane-content">${renderedContent}</div>
+                                <div id="responseContent" class="pane-content">${renderedContent}</div>
                             </div>
                         </div>
                     `;
+
+                    // Auto-scroll both panes to bottom
+                    setTimeout(() => {
+                        const reasoningPane = container.querySelector('#reasoningContent');
+                        const contentPane = container.querySelector('#responseContent');
+                        if (reasoningPane) reasoningPane.scrollTop = reasoningPane.scrollHeight;
+                        if (contentPane) contentPane.scrollTop = contentPane.scrollHeight;
+                    }, 0);
                 } else {
                     // Single view (no reasoning)
                     const renderedResponse = this.renderMarkdown(content);
                     container.innerHTML = renderedResponse;
                 }
-            } else {
+            } else if (typeof currentResponse === 'string') {
                 // Old format (string)
                 const renderedResponse = this.renderMarkdown(currentResponse);
                 container.innerHTML = renderedResponse;
+            } else {
+                // Fallback for unexpected types
+                container.innerHTML = this.renderMarkdown(String(currentResponse));
             }
 
             if (this.shouldAnimateResponse) {

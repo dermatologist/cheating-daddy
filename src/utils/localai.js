@@ -434,8 +434,8 @@ async function sendToLlama(transcription) {
         });
 
         // result is now { content, reasoning }
-        const fullContent = result.content || result; // backward compat
-        const fullReasoning = result.reasoning || '';
+        const fullContent = (result && typeof result === 'object') ? (result.content || '') : String(result || '');
+        const fullReasoning = (result && typeof result === 'object') ? (result.reasoning || '') : '';
         const fullText = fullContent.trim();
 
         console.log('[LocalAI] Full response received:', {
