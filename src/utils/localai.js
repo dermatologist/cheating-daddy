@@ -258,8 +258,6 @@ async function readStreamingResponse(response, onText) {
     let tokenCount = 0;
     let lineCount = 0;
 
-    console.log('[LocalAI] Starting to read streaming response');
-
     for await (const chunk of response.body) {
         const chunkText = decoder.decode(chunk, { stream: true });
 
@@ -306,14 +304,12 @@ async function readStreamingResponse(response, onText) {
         }
     }
 
-    console.log('[LocalAI] Streaming response complete:', { totalLines: lineCount, totalTokens: tokenCount, contentLength: fullContent.length, reasoningLength: fullReasoning.length });
     return { content: fullContent, reasoning: fullReasoning };
 }
 
 async function requestLlama(messages, onText) {
     // Determine which backend to use
     const isExternal = !!externalBackend;
-    console.log('[LocalAI] requestLlama called:', { isExternal, externalBackend, messagesCount: messages.length });
 
     if (isExternal) {
         if (!externalBackend || !externalBackend.endpoint) {
@@ -338,23 +334,10 @@ async function requestLlama(messages, onText) {
             max_tokens: 2048,
         };
 
-        console.log('[LocalAI] External API request:', {
-            endpoint: externalBackend.endpoint,
-            model: externalBackend.model,
-            hasAuth: !!externalBackend.apiKey,
-            messagesCount: messages.length
-        });
-
         const response = await fetch(externalBackend.endpoint, {
             method: 'POST',
             headers,
             body: JSON.stringify(requestBody),
-        });
-
-        console.log('[LocalAI] External API response:', {
-            status: response.status,
-            ok: response.ok,
-            hasBody: !!response.body
         });
 
         if (!response.ok || !response.body) {
@@ -422,13 +405,6 @@ async function sendToLlama(transcription) {
 
         let isFirst = true;
         const result = await requestLlama(messages, data => {
-            // data is now an object: { type: 'content'|'reasoning', content: string, reasoning: string }
-            console.log('[LocalAI] Sending response to renderer:', {
-                isFirst,
-                type: data.type,
-                contentLength: data.content?.length || 0,
-                reasoningLength: data.reasoning?.length || 0
-            });
             sendToRenderer(isFirst ? 'new-response' : 'update-response', data);
             isFirst = false;
         });
@@ -438,12 +414,6 @@ async function sendToLlama(transcription) {
         const fullReasoning = (result && typeof result === 'object') ? (result.reasoning || '') : '';
         const fullText = fullContent.trim();
 
-        console.log('[LocalAI] Full response received:', {
-            contentLength: fullContent.length,
-            reasoningLength: fullReasoning.length,
-            preview: fullContent.substring(0, 200)
-        });
-
         if (fullText) {
             localConversationHistory.push({
                 role: 'assistant',
@@ -452,7 +422,6 @@ async function sendToLlama(transcription) {
             saveConversationTurn(transcription, fullText);
         }
 
-        console.log('[LocalAI] Llama response completed');
         sendToRenderer('update-status', 'Listening...');
     } catch (error) {
         console.error('[LocalAI] Llama error:', error);

@@ -1011,12 +1011,10 @@ export class MainView extends LitElement {
     async _saveLocalLlmModel(val) {
         this._localLlmModel = val;
         await cheatingDaddy.storage.updatePreference('localLlmModel', val);
-        console.log('[MainView] _saveLocalLlmModel saved:', val);
         this.requestUpdate();
     }
 
     async _selectLocalLlmModel(value) {
-        console.log('[MainView] _selectLocalLlmModel called with:', value);
         if (value === 'custom') {
             this._useCustomLocalLlmModel = true;
             this.requestUpdate();
@@ -1025,7 +1023,6 @@ export class MainView extends LitElement {
 
         this._useCustomLocalLlmModel = false;
         await this._saveLocalLlmModel(value);
-        console.log('[MainView] Saved localLlmModel:', this._localLlmModel);
     }
 
     async _saveWhisperModel(val) {
