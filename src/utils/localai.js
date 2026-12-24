@@ -88,19 +88,24 @@ function isExternalMode(model) {
 
 // Generate reasoning options for external API based on model and reasoning effort
 function getExternalReasoningOptions(model, reasoningEffort) {
-    if (reasoningEffort === 'full') {
-        return {};
-    }
-
     // Model-specific reasoning control
     const modelLower = model?.toLowerCase() || '';
 
     // Qwen3 models support reasoning_effort and reasoning_format
     if (modelLower.includes('qwen3')) {
-        return {
-            reasoning_effort: reasoningEffort === 'none' ? 'none' : 'low',
+        // 'full' = no restriction (default), 'low' = balanced, 'none' = no reasoning
+        const reasoningOptions = {
             reasoning_format: 'json',
         };
+
+        if (reasoningEffort === 'none') {
+            reasoningOptions.reasoning_effort = 'none';
+        } else if (reasoningEffort === 'low') {
+            reasoningOptions.reasoning_effort = 'low';
+        }
+        // 'full' doesn't set reasoning_effort, letting model use default
+
+        return reasoningOptions;
     }
 
     // OpenAI GPT-OSS models support include_reasoning
