@@ -161,7 +161,7 @@ Cheating Daddy supports using any OpenAI-compatible API for language and vision 
     ```bash
     # Required
     export EXT_API_BASE="https://your-api.com/v1/chat/completions"  # Full chat-completions URL
-    export EXT_API_Model="your-model-name"                          # Model name to send to API
+    export EXT_API_MODEL="your-model-name"                          # Model name to send to API
 
     # Optional (for Bearer token authentication)
     export EXT_API_KEY="your-api-key"
@@ -172,7 +172,7 @@ Cheating Daddy supports using any OpenAI-compatible API for language and vision 
 ### Environment Variables
 
 - **`EXT_API_BASE`** (required): Full URL to the chat-completions endpoint. Must be HTTPS or HTTP for localhost only (127.0.0.1, ::1, localhost).
-- **`EXT_API_Model`** (required): Model name to send in API requests.
+- **`EXT_API_MODEL`** (required): Model name to send in API requests.
 - **`EXT_API_KEY`** (optional): Bearer token for authentication.
 
 ### Examples
@@ -181,21 +181,21 @@ Cheating Daddy supports using any OpenAI-compatible API for language and vision 
 
 ```bash
 export EXT_API_BASE="http://localhost:11434/v1/chat/completions"
-export EXT_API_Model="llama3.2"
+export EXT_API_MODEL="llama3.2"
 ```
 
 **LM Studio:**
 
 ```bash
 export EXT_API_BASE="http://127.0.0.1:1234/v1/chat/completions"
-export EXT_API_Model="local-model"
+export EXT_API_MODEL="local-model"
 ```
 
 **vLLM or other OpenAI-compatible server:**
 
 ```bash
 export EXT_API_BASE="https://api.your-server.com/v1/chat/completions"
-export EXT_API_Model="meta-llama/Llama-3.2-3B-Instruct"
+export EXT_API_MODEL="meta-llama/Llama-3.2-3B-Instruct"
 export EXT_API_KEY="your-api-key"
 ```
 

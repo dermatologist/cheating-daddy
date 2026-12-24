@@ -28,7 +28,7 @@ let llamaCacheSnapshot = new Set();
 // External backend validation
 function validateExternalConfig() {
     const extApiBase = process.env.EXT_API_BASE;
-    const extApiModel = process.env.EXT_API_Model;
+    const extApiModel = process.env.EXT_API_MODEL;
     const extApiKey = process.env.EXT_API_KEY;
 
     const errors = [];
@@ -64,7 +64,7 @@ function validateExternalConfig() {
     }
 
     if (!extApiModel) {
-        errors.push('EXT_API_Model environment variable is not set');
+        errors.push('EXT_API_MODEL environment variable is not set');
     }
 
     // Return validation result
@@ -321,7 +321,7 @@ async function requestLlama(messages, onText) {
             } else if (response.status === 403) {
                 errorMessage = 'External API access denied (403).';
             } else if (response.status === 404) {
-                errorMessage = `External API model not found (404). Check EXT_API_Model.`;
+                errorMessage = `External API model not found (404). Check EXT_API_MODEL.`;
             } else if (response.status === 429) {
                 errorMessage = 'External API rate limited (429). Please wait.';
             } else {

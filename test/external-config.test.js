@@ -4,7 +4,7 @@ const assert = require('node:assert');
 // Mock the external config validation function (copied from localai.js for testing)
 function validateExternalConfig() {
     const extApiBase = process.env.EXT_API_BASE;
-    const extApiModel = process.env.EXT_API_Model;
+    const extApiModel = process.env.EXT_API_MODEL;
     const extApiKey = process.env.EXT_API_KEY;
 
     const errors = [];
@@ -40,7 +40,7 @@ function validateExternalConfig() {
     }
 
     if (!extApiModel) {
-        errors.push('EXT_API_Model environment variable is not set');
+        errors.push('EXT_API_MODEL environment variable is not set');
     }
 
     // Return validation result
@@ -60,45 +60,45 @@ function validateExternalConfig() {
 
 function cleanupEnv() {
     delete process.env.EXT_API_BASE;
-    delete process.env.EXT_API_Model;
+    delete process.env.EXT_API_MODEL;
     delete process.env.EXT_API_KEY;
 }
 
 describe('External Config Validation', () => {
     it('should reject missing EXT_API_BASE', () => {
         cleanupEnv();
-        process.env.EXT_API_Model = 'test-model';
+        process.env.EXT_API_MODEL = 'test-model';
         const result = validateExternalConfig();
 
         assert.equal(result.valid, false);
         assert.ok(result.errors.some(e => e.includes('EXT_API_BASE')));
     });
 
-    it('should reject missing EXT_API_Model', () => {
+    it('should reject missing EXT_API_MODEL', () => {
         cleanupEnv();
         process.env.EXT_API_BASE = 'https://api.example.com/v1/chat/completions';
         const result = validateExternalConfig();
 
         assert.equal(result.valid, false);
-        assert.ok(result.errors.some(e => e.includes('EXT_API_Model')));
+        assert.ok(result.errors.some(e => e.includes('EXT_API_MODEL')));
     });
 
     it('should accept valid HTTPS endpoint', () => {
         cleanupEnv();
         process.env.EXT_API_BASE = 'https://api.example.com/v1/chat/completions';
-        process.env.EXT_API_Model = 'test-model';
+        process.env.EXT_API_MODEL = 'test-model';
         const result = validateExternalConfig();
 
         assert.equal(result.valid, true);
         assert.equal(result.config.endpoint, process.env.EXT_API_BASE);
-        assert.equal(result.config.model, process.env.EXT_API_Model);
+        assert.equal(result.config.model, process.env.EXT_API_MODEL);
         assert.equal(result.config.apiKey, undefined);
     });
 
     it('should accept valid localhost HTTP endpoint', () => {
         cleanupEnv();
         process.env.EXT_API_BASE = 'http://localhost:11434/v1/chat/completions';
-        process.env.EXT_API_Model = 'llama3.2';
+        process.env.EXT_API_MODEL = 'llama3.2';
         const result = validateExternalConfig();
 
         assert.equal(result.valid, true);
@@ -107,7 +107,7 @@ describe('External Config Validation', () => {
     it('should accept 127.0.0.1 HTTP endpoint', () => {
         cleanupEnv();
         process.env.EXT_API_BASE = 'http://127.0.0.1:1234/v1/chat/completions';
-        process.env.EXT_API_Model = 'test-model';
+        process.env.EXT_API_MODEL = 'test-model';
         const result = validateExternalConfig();
 
         assert.equal(result.valid, true);
@@ -116,7 +116,7 @@ describe('External Config Validation', () => {
     it('should reject non-localhost HTTP endpoint', () => {
         cleanupEnv();
         process.env.EXT_API_BASE = 'http://api.example.com/v1/chat/completions';
-        process.env.EXT_API_Model = 'test-model';
+        process.env.EXT_API_MODEL = 'test-model';
         const result = validateExternalConfig();
 
         assert.equal(result.valid, false);
@@ -126,7 +126,7 @@ describe('External Config Validation', () => {
     it('should reject credentials in URL', () => {
         cleanupEnv();
         process.env.EXT_API_BASE = 'https://user:pass@api.example.com/v1/chat/completions';
-        process.env.EXT_API_Model = 'test-model';
+        process.env.EXT_API_MODEL = 'test-model';
         const result = validateExternalConfig();
 
         assert.equal(result.valid, false);
@@ -136,7 +136,7 @@ describe('External Config Validation', () => {
     it('should reject invalid URL', () => {
         cleanupEnv();
         process.env.EXT_API_BASE = 'not-a-url';
-        process.env.EXT_API_Model = 'test-model';
+        process.env.EXT_API_MODEL = 'test-model';
         const result = validateExternalConfig();
 
         assert.equal(result.valid, false);
@@ -146,7 +146,7 @@ describe('External Config Validation', () => {
     it('should reject non-HTTP protocol', () => {
         cleanupEnv();
         process.env.EXT_API_BASE = 'ftp://api.example.com/v1/chat/completions';
-        process.env.EXT_API_Model = 'test-model';
+        process.env.EXT_API_MODEL = 'test-model';
         const result = validateExternalConfig();
 
         assert.equal(result.valid, false);
@@ -156,7 +156,7 @@ describe('External Config Validation', () => {
     it('should accept optional API key', () => {
         cleanupEnv();
         process.env.EXT_API_BASE = 'https://api.example.com/v1/chat/completions';
-        process.env.EXT_API_Model = 'test-model';
+        process.env.EXT_API_MODEL = 'test-model';
         process.env.EXT_API_KEY = 'test-key-123';
         const result = validateExternalConfig();
 
@@ -168,11 +168,11 @@ describe('External Config Validation', () => {
         cleanupEnv();
         // Wrong case - should be rejected
         process.env.EXT_api_base = 'https://api.example.com/v1/chat/completions';
-        process.env.EXT_api_model = 'test-model';
+        process.env.EXT_API_MODEL = 'test-model';
         const result = validateExternalConfig();
 
         assert.equal(result.valid, false);
         assert.ok(result.errors.some(e => e.includes('EXT_API_BASE')));
-        assert.ok(result.errors.some(e => e.includes('EXT_API_Model')));
+        assert.ok(result.errors.some(e => e.includes('EXT_API_MODEL')));
     });
 });

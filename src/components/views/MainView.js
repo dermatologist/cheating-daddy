@@ -1323,7 +1323,7 @@ export class MainView extends LitElement {
                             isExternalMode
                                 ? html`
                                       <div class="form-hint">
-                                          Requires <code>EXT_API_BASE</code> (full chat-completions URL) and <code>EXT_API_Model</code> environment variables.
+                                          Requires <code>EXT_API_BASE</code> (full chat-completions URL) and <code>EXT_API_MODEL</code> environment variables.
                                           Optional: <code>EXT_API_KEY</code> for Bearer auth. Set before launching the app.
                                       </div>
                                   `
@@ -1421,7 +1421,7 @@ export class MainView extends LitElement {
                                         ? html`
                                               Cheating Daddy will use an external OpenAI-compatible API for language and vision. Your Whisper transcription
                                               still runs locally, but transcripts, prompts, conversation context, and screenshots are sent to the configured
-                                              endpoint. Configure via <code>EXT_API_BASE</code>, <code>EXT_API_Model</code>, and optionally <code>EXT_API_KEY</code>
+                                              endpoint. Configure via <code>EXT_API_BASE</code>, <code>EXT_API_MODEL</code>, and optionally <code>EXT_API_KEY</code>
                                               environment variables before launching the app.
                                           `
                                         : html`
@@ -1439,7 +1439,7 @@ export class MainView extends LitElement {
                                           <div class="help-section-title">Environment variables</div>
                                           <div class="help-section-text">
                                               <span class="help-code">EXT_API_BASE</span> Full chat-completions URL (required)<br />
-                                              <span class="help-code">EXT_API_Model</span> Model name to send to the API (required)<br />
+                                              <span class="help-code">EXT_API_MODEL</span> Model name to send to the API (required)<br />
                                               <span class="help-code">EXT_API_KEY</span> Bearer token (optional)
                                           </div>
                                           <div class="help-section-text">
