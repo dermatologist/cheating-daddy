@@ -34,6 +34,8 @@ const DEFAULT_PREFERENCES = {
     fontSize: 'medium',
     backgroundTransparency: 0.8,
     googleSearchEnabled: false,
+    academicSearchEnabled: false,
+    researchApiCacheTTL: 300, // 5 minutes in seconds
     localLlmModel: 'unsloth/Qwen3.5-4B-GGUF:Q4_K_M',
     whisperModel: 'tiny.en',
 };
