@@ -254,33 +254,69 @@ async function readStreamingResponse(response, onText) {
     const decoder = new TextDecoder();
     let pendingText = '';
     let fullText = '';
+    let tokenCount = 0;
+    let lineCount = 0;
+
+    console.log('[LocalAI] Starting to read streaming response');
 
     for await (const chunk of response.body) {
-        pendingText += decoder.decode(chunk, { stream: true });
+        const chunkText = decoder.decode(chunk, { stream: true });
+        console.log('[LocalAI] Received chunk:', { length: chunkText.length, preview: chunkText.substring(0, 200) });
+
+        pendingText += chunkText;
         const lines = pendingText.split('\n');
         pendingText = lines.pop() || '';
 
         for (const line of lines) {
-            if (!line.startsWith('data: ')) continue;
+            lineCount++;
+            if (!line.startsWith('data: ')) {
+                console.log('[LocalAI] Non-data line:', line.substring(0, 100));
+                continue;
+            }
 
             const data = line.slice(6).trim();
-            if (!data || data === '[DONE]') continue;
+            if (!data) {
+                console.log('[LocalAI] Empty data line');
+                continue;
+            }
+            if (data === '[DONE]') {
+                console.log('[LocalAI] Received [DONE]');
+                continue;
+            }
 
-            const event = JSON.parse(data);
-            const token = event.choices?.[0]?.delta?.content || '';
-            if (!token) continue;
+            try {
+                const event = JSON.parse(data);
+                const choice = event.choices?.[0];
+                const delta = choice?.delta || {};
 
-            fullText += token;
-            onText(fullText);
+                // Handle both content and reasoning fields (some models use reasoning for thinking)
+                const content = delta.content || '';
+                const reasoning = delta.reasoning || '';
+                const token = content || reasoning; // Use content if available, otherwise reasoning
+
+                if (!token) {
+                    console.log('[LocalAI] No token in event, delta:', JSON.stringify(delta));
+                    continue;
+                }
+
+                console.log('[LocalAI] Extracted token:', { fromContent: !!content, fromReasoning: !!reasoning, length: token.length });
+                fullText += token;
+                tokenCount++;
+                onText(fullText);
+            } catch (e) {
+                console.error('[LocalAI] Failed to parse SSE event:', e, 'data:', data.substring(0, 100));
+            }
         }
     }
 
+    console.log('[LocalAI] Streaming response complete:', { totalLines: lineCount, totalTokens: tokenCount, totalLength: fullText.length });
     return fullText;
 }
 
 async function requestLlama(messages, onText) {
     // Determine which backend to use
     const isExternal = !!externalBackend;
+    console.log('[LocalAI] requestLlama called:', { isExternal, externalBackend, messagesCount: messages.length });
 
     if (isExternal) {
         if (!externalBackend || !externalBackend.endpoint) {
@@ -305,10 +341,23 @@ async function requestLlama(messages, onText) {
             max_tokens: 2048,
         };
 
+        console.log('[LocalAI] External API request:', {
+            endpoint: externalBackend.endpoint,
+            model: externalBackend.model,
+            hasAuth: !!externalBackend.apiKey,
+            messagesCount: messages.length
+        });
+
         const response = await fetch(externalBackend.endpoint, {
             method: 'POST',
             headers,
             body: JSON.stringify(requestBody),
+        });
+
+        console.log('[LocalAI] External API response:', {
+            status: response.status,
+            ok: response.ok,
+            hasBody: !!response.body
         });
 
         if (!response.ok || !response.body) {
@@ -376,9 +425,12 @@ async function sendToLlama(transcription) {
 
         let isFirst = true;
         const fullText = await requestLlama(messages, text => {
+            console.log('[LocalAI] Sending response to renderer:', { isFirst, textLength: text.length, textPreview: text.substring(0, 100) });
             sendToRenderer(isFirst ? 'new-response' : 'update-response', text);
             isFirst = false;
         });
+
+        console.log('[LocalAI] Full response received:', { length: fullText.length, preview: fullText.substring(0, 200) });
 
         if (fullText.trim()) {
             localConversationHistory.push({
