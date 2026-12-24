@@ -1,6 +1,7 @@
 import { html, css, LitElement } from '../../assets/lit-core-2.7.4.min.js';
 
 const LOCAL_LLM_PRESETS = [
+    { value: '__external_hosted__', label: 'Externally Hosted (OpenAI-compatible)' },
     { value: 'unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M', label: 'Qwen 3.5 0.8B Q4 — 0.74 GB · Fastest' },
     { value: 'unsloth/Qwen3.5-0.8B-GGUF:Q8_0', label: 'Qwen 3.5 0.8B Q8 — 1.02 GB' },
     { value: 'unsloth/Qwen3.5-2B-GGUF:Q4_K_M', label: 'Qwen 3.5 2B Q4 — 1.95 GB' },
@@ -12,6 +13,8 @@ const LOCAL_LLM_PRESETS = [
     { value: 'unsloth/Qwen3.5-27B-GGUF:Q4_K_M', label: 'Qwen 3.5 27B Q4 — 17.67 GB' },
     { value: 'unsloth/Qwen3.5-35B-A3B-GGUF:Q4_K_M', label: 'Qwen 3.5 35B-A3B Q4 — 22.92 GB · Largest' },
 ];
+
+const IS_EXTERNAL_MODE = model => model === '__external_hosted__';
 
 export class MainView extends LitElement {
     static styles = css`
@@ -681,6 +684,31 @@ export class MainView extends LitElement {
             color: var(--warning);
             line-height: var(--line-height);
         }
+
+        /* ── Pre-session error area ── */
+
+        .pre-session-error {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 10px 12px;
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            border-radius: var(--radius-sm);
+            margin-bottom: var(--space-sm);
+        }
+
+        .pre-session-error-title {
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-medium);
+            color: var(--danger, #ef4444);
+        }
+
+        .pre-session-error-text {
+            font-size: var(--font-size-xs);
+            color: var(--danger, #ef4444);
+            line-height: var(--line-height);
+        }
     `;
 
     static properties = {
@@ -709,6 +737,7 @@ export class MainView extends LitElement {
         _useCustomLocalLlmModel: { state: true },
         _whisperModel: { state: true },
         _showLocalHelp: { state: true },
+        _preSessionError: { state: true },
     };
 
     constructor() {
@@ -737,6 +766,7 @@ export class MainView extends LitElement {
         this._localLlmModel = 'unsloth/Qwen3.5-4B-GGUF:Q4_K_M';
         this._useCustomLocalLlmModel = false;
         this._whisperModel = 'tiny.en';
+        this._preSessionError = null;
 
         this._animId = null;
         this._time = 0;
@@ -1246,12 +1276,24 @@ export class MainView extends LitElement {
     // ── Local AI mode ──
 
     _renderLocalMode() {
+        const isExternalMode = IS_EXTERNAL_MODE(this._localLlmModel);
+
         return html`
+            ${
+                this._preSessionError
+                    ? html`
+                          <div class="pre-session-error">
+                              <div class="pre-session-error-title">Configuration Error</div>
+                              <div class="pre-session-error-text">${this._preSessionError}</div>
+                          </div>
+                      `
+                    : ''
+            }
             <details class="config-section">
                 <summary class="config-summary">
                     <span class="config-summary-text">
                         <span class="config-summary-title">Language model</span>
-                        <span class="config-summary-description">Local GGUF model</span>
+                        <span class="config-summary-description">${isExternalMode ? 'External OpenAI-compatible endpoint' : 'Local GGUF model'}</span>
                     </span>
                     ${this._renderConfigChevron()}
                 </summary>
@@ -1277,7 +1319,16 @@ export class MainView extends LitElement {
                                   `
                                 : ''
                         }
-                        <div class="form-hint">Sizes include the vision model. Q4 uses less memory; Q8 preserves more quality.</div>
+                        ${
+                            isExternalMode
+                                ? html`
+                                      <div class="form-hint">
+                                          Requires <code>EXT_API_BASE</code> (full chat-completions URL) and <code>EXT_API_Model</code> environment variables.
+                                          Optional: <code>EXT_API_KEY</code> for Bearer auth. Set before launching the app.
+                                      </div>
+                                  `
+                                : html`<div class="form-hint">Sizes include the vision model. Q4 uses less memory; Q8 preserves more quality.</div>`
+                        }
                     </div>
                 </div>
             </details>
@@ -1351,54 +1402,103 @@ export class MainView extends LitElement {
     }
 
     _renderLocalHelp(closeIcon) {
+        const isExternalMode = IS_EXTERNAL_MODE(this._localLlmModel);
+
         return html`
             <div class="help-dialog-backdrop" @click=${this._closeLocalHelp}>
                 <section class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="local-help-title" @click=${this._handleHelpDialogClick}>
                     <div class="help-dialog-header">
-                        <div id="local-help-title" class="help-dialog-title">Local AI setup</div>
+                        <div id="local-help-title" class="help-dialog-title">${isExternalMode ? 'External AI setup' : 'Local AI setup'}</div>
                         <button class="help-btn" @click=${this._closeLocalHelp} aria-label="Close Local AI help">${closeIcon}</button>
                     </div>
 
                     <div class="help-content">
                         <div class="help-section">
-                            <div class="help-section-title">Native local AI</div>
+                            <div class="help-section-title">${isExternalMode ? 'Externally hosted model' : 'Native local AI'}</div>
                             <div class="help-section-text">
-                                Cheating Daddy runs llama.cpp and whisper.cpp directly. Everything stays on your computer — no external AI service or
-                                Ollama installation is required.
+                                ${
+                                    isExternalMode
+                                        ? html`
+                                              Cheating Daddy will use an external OpenAI-compatible API for language and vision. Your Whisper transcription
+                                              still runs locally, but transcripts, prompts, conversation context, and screenshots are sent to the configured
+                                              endpoint. Configure via <code>EXT_API_BASE</code>, <code>EXT_API_Model</code>, and optionally <code>EXT_API_KEY</code>
+                                              environment variables before launching the app.
+                                          `
+                                        : html`
+                                              Cheating Daddy runs llama.cpp and whisper.cpp directly. Everything stays on your computer — no external AI service or
+                                              Ollama installation is required.
+                                          `
+                                }
                             </div>
                         </div>
 
-                        <div class="help-section">
-                            <div class="help-section-title">Automatic setup</div>
-                            <div class="help-section-text">
-                                The correct native runners, selected Whisper model, and language model are downloaded and checksum-verified on first
-                                use. They are stored in the Cheating Daddy config directory.
-                            </div>
-                        </div>
+                        ${
+                            isExternalMode
+                                ? html`
+                                      <div class="help-section">
+                                          <div class="help-section-title">Environment variables</div>
+                                          <div class="help-section-text">
+                                              <span class="help-code">EXT_API_BASE</span> Full chat-completions URL (required)<br />
+                                              <span class="help-code">EXT_API_Model</span> Model name to send to the API (required)<br />
+                                              <span class="help-code">EXT_API_KEY</span> Bearer token (optional)
+                                          </div>
+                                          <div class="help-section-text">
+                                              Set these in your shell before launching the app. On macOS, GUI apps launched from Finder/Dock do not inherit
+                                              shell exports — launch from a terminal or use <code>open -Wn</code> with exported variables.
+                                          </div>
+                                      </div>
+                                  `
+                                : html`
+                                      <div class="help-section">
+                                          <div class="help-section-title">Automatic setup</div>
+                                          <div class="help-section-text">
+                                              The correct native runners, selected Whisper model, and language model are downloaded and checksum-verified on first
+                                              use. They are stored in the Cheating Daddy config directory.
+                                          </div>
+                                      </div>
+                                  `
+                        }
 
-                        <div class="help-section">
-                            <div class="help-section-title">Default model</div>
-                            <div class="help-models">
-                                <div class="help-model">
-                                    <span class="help-model-name">Qwen3.5 4B Q4_K_M</span><span>About 2.7 GB — balanced local quality and speed</span>
-                                </div>
-                            </div>
-                        </div>
+                        ${
+                            !isExternalMode
+                                ? html`
+                                      <div class="help-section">
+                                          <div class="help-section-title">Default model</div>
+                                          <div class="help-models">
+                                              <div class="help-model">
+                                                  <span class="help-model-name">Qwen3.5 4B Q4_K_M</span><span>About 2.7 GB — balanced local quality and speed</span>
+                                              </div>
+                                          </div>
+                                      </div>
+                                  `
+                                : ''
+                        }
 
                         <div class="help-section">
                             <div class="help-section-title">Whisper</div>
                             <div class="help-section-text">
                                 The selected whisper.cpp model is downloaded automatically once and kept in the config directory.
+                                ${isExternalMode ? ' Transcription runs locally regardless of language model choice.' : ''}
                             </div>
                         </div>
 
                         <hr class="help-divider" />
 
                         <div class="help-section">
-                            <div class="help-section-title">Computer hanging or slow?</div>
+                            <div class="help-section-title">${isExternalMode ? 'Privacy and security' : 'Computer hanging or slow?'}</div>
                             <div class="help-section-text">
-                                Running models locally uses a lot of RAM and CPU. If your computer slows down or freezes, it's likely the LLM. Switch
-                                back to BYOK mode if you want to use a hosted provider instead.
+                                ${
+                                    isExternalMode
+                                        ? html`
+                                              Your data (transcripts, prompts, conversation context, screenshots) is sent to the external endpoint you configure.
+                                              Ensure you trust the service and understand its privacy policy. HTTPS URLs and localhost HTTP are supported;
+                                              credentials are never stored or logged.
+                                          `
+                                        : html`
+                                              Running models locally uses a lot of RAM and CPU. If your computer slows down or freezes, it's likely the LLM. Switch
+                                              back to BYOK mode if you want to use a hosted provider instead.
+                                          `
+                                }
                             </div>
                         </div>
 

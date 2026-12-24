@@ -1091,6 +1091,14 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
         return success;
     });
 
+    // Send pre-session error to renderer
+    function sendPreSessionError(error) {
+        const webContents = BrowserWindow.getFocusedWindow()?.webContents;
+        if (webContents && !webContents.isDestroyed()) {
+            webContents.send('pre-session-error', error);
+        }
+    }
+
     ipcMain.handle('cancel-local-initialization', async () => {
         const cancelled = await getLocalAi().cancelLocalInitialization();
         if (cancelled) {

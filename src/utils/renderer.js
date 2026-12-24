@@ -154,6 +154,9 @@ async function initializeGemini(profile = 'interview', language = 'en-US') {
 }
 
 async function initializeLocal(profile = 'interview') {
+    // Clear any pre-session errors before starting
+    cheatingDaddy.setPreSessionError(null);
+
     const prefs = await storage.getPreferences();
     const localLlmModel = prefs.localLlmModel || 'unsloth/Qwen3.5-4B-GGUF:Q4_K_M';
     const whisperModel = prefs.whisperModel || 'tiny.en';
@@ -196,6 +199,17 @@ async function initializeCloud(profile = 'interview') {
 ipcRenderer.on('update-status', (event, status) => {
     console.log('Status update:', status);
     cheatingDaddy.setStatus(status);
+});
+
+// Listen for pre-session errors (e.g., external config validation failures)
+ipcRenderer.on('pre-session-error', (event, error) => {
+    console.log('Pre-session error:', error);
+    cheatingDaddy.setPreSessionError(error);
+});
+
+// Listen for clearing pre-session errors
+ipcRenderer.on('clear-pre-session-error', () => {
+    cheatingDaddy.setPreSessionError(null);
 });
 
 async function startCapture(screenshotIntervalSeconds = 5, imageQuality = 'medium') {
@@ -1081,6 +1095,13 @@ const cheatingDaddy = {
 
     // Status and response functions
     setStatus: text => cheatingDaddyApp.setStatus(text),
+    setPreSessionError: error => {
+        const mainView = document.querySelector('main-view');
+        if (mainView) {
+            mainView._preSessionError = error;
+            mainView.requestUpdate();
+        }
+    },
     addNewResponse: response => cheatingDaddyApp.addNewResponse(response),
     updateCurrentResponse: response => cheatingDaddyApp.updateCurrentResponse(response),
 

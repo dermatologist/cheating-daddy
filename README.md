@@ -40,7 +40,6 @@ This project is sponsored by Recall.ai.
   <a href="https://discord.gg/By8HjKQm5G">Discord</a>
 </p>
 
-
 ---
 
 ## What is Cheating Daddy?
@@ -69,26 +68,27 @@ It works with Zoom, Google Meet, Microsoft Teams and any other app that plays au
 - **Profiles:** interview, sales call, business meeting, presentation and negotiation.
 - **Keyboard-first:** move, hide and control everything with shortcuts.
 - **Run it your way:** fully [local with no API key](https://cheatingdaddy.com/help/local-mode), free with your own Gemini or Groq API key, or Cheating Daddy Cloud with no setup.
+- **Externally hosted models:** use any OpenAI-compatible API (e.g., Ollama, LM Studio, vLLM) for language and vision while keeping Whisper transcription local. Configure via environment variables—no API keys stored in the app.
 
 ## How it compares
 
-|  | Cheating Daddy | Cluely | Final Round AI | LockedIn AI |
-|---|:---:|:---:|:---:|:---:|
-| Open source, code you can audit | ✅ | ❌ | ❌ | ❌ |
-| Free forever with your own API key | ✅ | ❌ | ❌ | ❌ |
-| Live answers from audio and screen | ✅ | ✅ | ✅ | ✅ |
-| Desktop app for Windows and macOS | ✅ | ✅ | ✅ | ✅ |
-| Hidden from screen sharing | ✅ | ✅ | ✅ | ✅ |
+|                                    | Cheating Daddy | Cluely | Final Round AI | LockedIn AI |
+| ---------------------------------- | :------------: | :----: | :------------: | :---------: |
+| Open source, code you can audit    |       ✅       |   ❌   |       ❌       |     ❌      |
+| Free forever with your own API key |       ✅       |   ❌   |       ❌       |     ❌      |
+| Live answers from audio and screen |       ✅       |   ✅   |       ✅       |     ✅      |
+| Desktop app for Windows and macOS  |       ✅       |   ✅   |       ✅       |     ✅      |
+| Hidden from screen sharing         |       ✅       |   ✅   |       ✅       |     ✅      |
 
 Looking for a free, open-source **[Cluely alternative](https://cheatingdaddy.com/alternatives/cluely)**, **[Final Round AI alternative](https://cheatingdaddy.com/alternatives/final-round-ai)**, **[Interview Coder alternative](https://cheatingdaddy.com/alternatives/interview-coder)**, **[Parakeet AI alternative](https://cheatingdaddy.com/alternatives/parakeet-ai)** or **[LockedIn AI alternative](https://cheatingdaddy.com/alternatives/lockedin-ai)**? That's what Cheating Daddy is. See the [full comparison](https://cheatingdaddy.com/compare) and [what each tool costs](https://cheatingdaddy.com/pricing-compared).
 
 ## Pricing
 
-| Plan | Price | What you get |
-|---|---|---|
-| **Free** | $0, forever | The full open-source app. Run it locally with no API key, or bring your own Gemini or Groq API key and pay your provider directly. |
-| **Hour packs** | Pay per hour | No API key needed, top AI models, an in-depth interview report; hours never expire, no subscription |
-| **Lifetime** | Pay once | Same as hour packs, with 60 hours every month (fair use) |
+| Plan           | Price        | What you get                                                                                                                       |
+| -------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Free**       | $0, forever  | The full open-source app. Run it locally with no API key, or bring your own Gemini or Groq API key and pay your provider directly. |
+| **Hour packs** | Pay per hour | No API key needed, top AI models, an in-depth interview report; hours never expire, no subscription                                |
+| **Lifetime**   | Pay once     | Same as hour packs, with 60 hours every month (fair use)                                                                           |
 
 See current prices at [cheatingdaddy.com](https://cheatingdaddy.com/#pricing).
 
@@ -103,19 +103,19 @@ See current prices at [cheatingdaddy.com](https://cheatingdaddy.com/#pricing).
 > Use the latest version of macOS or Windows; older versions have limited support. On macOS, grant screen recording and audio permissions ([guide](https://cheatingdaddy.com/help/macos-audio)).
 
 > [!TIP]
-> When testing on your own, it answers questions from the *other* side of the call. Play an interview video or have a friend ask you something, instead of asking it directly.
+> When testing on your own, it answers questions from the _other_ side of the call. Play an interview video or have a friend ask you something, instead of asking it directly.
 
 ## Keyboard shortcuts
 
-| Action | macOS | Windows |
-|---|---|---|
-| Move window | `Option` + arrow keys | `Ctrl` + arrow keys |
-| Show or hide | `Cmd` + `\` | `Ctrl` + `\` |
-| Toggle click-through | `Cmd` + `M` | `Ctrl` + `M` |
-| Send a manual prompt / next step | `Cmd` + `Enter` | `Ctrl` + `Enter` |
-| Previous / next response | `Cmd` + `[` / `]` | `Ctrl` + `[` / `]` |
-| Scroll response | `Cmd` + `Shift` + `Up` / `Down` | `Ctrl` + `Shift` + `Up` / `Down` |
-| Emergency erase | `Cmd` + `Shift` + `E` | `Ctrl` + `Shift` + `E` |
+| Action                           | macOS                           | Windows                          |
+| -------------------------------- | ------------------------------- | -------------------------------- |
+| Move window                      | `Option` + arrow keys           | `Ctrl` + arrow keys              |
+| Show or hide                     | `Cmd` + `\`                     | `Ctrl` + `\`                     |
+| Toggle click-through             | `Cmd` + `M`                     | `Ctrl` + `M`                     |
+| Send a manual prompt / next step | `Cmd` + `Enter`                 | `Ctrl` + `Enter`                 |
+| Previous / next response         | `Cmd` + `[` / `]`               | `Ctrl` + `[` / `]`               |
+| Scroll response                  | `Cmd` + `Shift` + `Up` / `Down` | `Ctrl` + `Shift` + `Up` / `Down` |
+| Emergency erase                  | `Cmd` + `Shift` + `E`           | `Ctrl` + `Shift` + `E`           |
 
 You can change any shortcut in settings.
 
@@ -144,6 +144,80 @@ Yes. Add your resume, the job description, company info or any other context.
 
 **How do I get help?**
 Join the [Discord](https://discord.gg/By8HjKQm5G) or [open an issue](https://github.com/sohzm/cheating-daddy/issues).
+
+## Externally Hosted Models
+
+Cheating Daddy supports using any OpenAI-compatible API for language and vision while keeping Whisper transcription local. This is useful for:
+
+- Running your own models with Ollama, LM Studio, vLLM, or other servers
+- Using enterprise or private API endpoints
+- Testing different models without downloading GGUF files
+
+### Setup
+
+1. **Select "Externally Hosted"** in the Local AI mode model selector
+2. **Set environment variables** before launching the app:
+
+    ```bash
+    # Required
+    export EXT_API_BASE="https://your-api.com/v1/chat/completions"  # Full chat-completions URL
+    export EXT_API_Model="your-model-name"                          # Model name to send to API
+
+    # Optional (for Bearer token authentication)
+    export EXT_API_KEY="your-api-key"
+    ```
+
+3. **Launch the app** from the same terminal session
+
+### Environment Variables
+
+- **`EXT_API_BASE`** (required): Full URL to the chat-completions endpoint. Must be HTTPS or HTTP for localhost only (127.0.0.1, ::1, localhost).
+- **`EXT_API_Model`** (required): Model name to send in API requests.
+- **`EXT_API_KEY`** (optional): Bearer token for authentication.
+
+### Examples
+
+**Ollama (localhost):**
+
+```bash
+export EXT_API_BASE="http://localhost:11434/v1/chat/completions"
+export EXT_API_Model="llama3.2"
+```
+
+**LM Studio:**
+
+```bash
+export EXT_API_BASE="http://127.0.0.1:1234/v1/chat/completions"
+export EXT_API_Model="local-model"
+```
+
+**vLLM or other OpenAI-compatible server:**
+
+```bash
+export EXT_API_BASE="https://api.your-server.com/v1/chat/completions"
+export EXT_API_Model="meta-llama/Llama-3.2-3B-Instruct"
+export EXT_API_KEY="your-api-key"
+```
+
+### macOS Note
+
+GUI apps launched from Finder or Dock do not inherit shell environment variables. To use externally hosted models on macOS:
+
+1. Launch from a terminal: `cd /path/to/cheating-daddy && npm start`
+2. Or use: `open -Wn -Wn -a "Cheating Daddy"` after exporting variables in the same terminal
+
+### Privacy
+
+- Transcription (Whisper) runs locally on your machine
+- Language and vision requests are sent to your configured endpoint
+- API keys are read from environment variables only—never stored in the app
+- No credentials are logged or sent to Cheating Daddy servers
+
+### Requirements
+
+- OpenAI-compatible streaming chat-completions API
+- SSE (Server-Sent Events) response format with `choices[0].delta.content`
+- Support for `image_url` in messages for vision (screenshots)
 
 ## Build from source
 

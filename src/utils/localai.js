@@ -18,11 +18,87 @@ let llamaBaseUrl = null;
 let llamaModel = null;
 let whisperProcess = null;
 let whisperBaseUrl = null;
+let externalBackend = null; // External API backend config
 let localConversationHistory = [];
 let currentSystemPrompt = null;
 let isLocalActive = false;
 let initializationController = null;
 let llamaCacheSnapshot = new Set();
+
+// External backend validation
+function validateExternalConfig() {
+    const extApiBase = process.env.EXT_API_BASE;
+    const extApiModel = process.env.EXT_API_Model;
+    const extApiKey = process.env.EXT_API_KEY;
+
+    const errors = [];
+
+    // Check required variables
+    if (!extApiBase) {
+        errors.push('EXT_API_BASE environment variable is not set');
+    } else {
+        // Validate URL
+        try {
+            const url = new URL(extApiBase);
+
+            // Check protocol
+            if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+                errors.push(`EXT_API_BASE must be HTTP or HTTPS (got: ${url.protocol})`);
+            }
+
+            // Check for credentials in URL
+            if (url.username || url.password) {
+                errors.push('EXT_API_BASE must not contain credentials in the URL');
+            }
+
+            // Check HTTP hosts (only allow localhost)
+            if (url.protocol === 'http:') {
+                const host = url.hostname.toLowerCase();
+                if (!['localhost', '127.0.0.1', '::1'].includes(host)) {
+                    errors.push('HTTP URLs are only allowed for localhost, 127.0.0.1, or ::1');
+                }
+            }
+        } catch (e) {
+            errors.push(`EXT_API_BASE is not a valid URL: ${extApiBase}`);
+        }
+    }
+
+    if (!extApiModel) {
+        errors.push('EXT_API_Model environment variable is not set');
+    }
+
+    // Return validation result
+    if (errors.length > 0) {
+        return { valid: false, errors };
+    }
+
+    return {
+        valid: true,
+        config: {
+            endpoint: extApiBase,
+            model: extApiModel,
+            apiKey: extApiKey || undefined,
+        },
+    };
+}
+
+function isExternalMode(model) {
+    return model === '__external_hosted__';
+}
+
+let llamaProcess = null;
+let llamaBaseUrl = null;
+let llamaModel = null;
+let whisperProcess = null;
+let whisperBaseUrl = null;
+let localConversationHistory = [];
+let currentSystemPrompt = null;
+let isLocalActive = false;
+let initializationController = null;
+let llamaCacheSnapshot = new Set();
+
+// External backend state
+let externalBackend = null; // { endpoint: string, model: string, apiKey?: string }
 
 let isSpeaking = false;
 let speechBuffers = [];
@@ -212,30 +288,86 @@ async function readStreamingResponse(response, onText) {
 }
 
 async function requestLlama(messages, onText) {
-    if (!llamaBaseUrl) {
-        throw new Error('Llama server is not running');
-    }
+    // Determine which backend to use
+    const isExternal = !!externalBackend;
 
-    const response = await fetch(`${llamaBaseUrl}/v1/chat/completions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            model: 'local',
+    if (isExternal) {
+        if (!externalBackend || !externalBackend.endpoint) {
+            throw new Error('External backend not configured');
+        }
+
+        // Build request for external OpenAI-compatible endpoint
+        const headers = {
+            'Content-Type': 'application/json',
+        };
+
+        // Add authorization if API key is configured
+        if (externalBackend.apiKey) {
+            headers['Authorization'] = `Bearer ${externalBackend.apiKey}`;
+        }
+
+        // Create agent-specific request body (omit llama-specific kwargs)
+        const requestBody = {
+            model: externalBackend.model,
             messages,
             stream: true,
             max_tokens: 2048,
-            chat_template_kwargs: {
-                enable_thinking: false,
-            },
-        }),
-    });
+        };
 
-    if (!response.ok || !response.body) {
-        const errorText = await response.text();
-        throw new Error(`Llama server returned HTTP ${response.status}: ${errorText}`);
+        const response = await fetch(externalBackend.endpoint, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(requestBody),
+        });
+
+        if (!response.ok || !response.body) {
+            const errorText = await response.text();
+
+            // Provide better error messages for common HTTP errors
+            let errorMessage = `External API error`;
+            if (response.status === 401) {
+                errorMessage = 'External API authentication failed (401). Check EXT_API_KEY.';
+            } else if (response.status === 403) {
+                errorMessage = 'External API access denied (403).';
+            } else if (response.status === 404) {
+                errorMessage = `External API model not found (404). Check EXT_API_Model.`;
+            } else if (response.status === 429) {
+                errorMessage = 'External API rate limited (429). Please wait.';
+            } else {
+                errorMessage = `External API returned HTTP ${response.status}: ${errorText}`;
+            }
+
+            throw new Error(errorMessage);
+        }
+
+        return readStreamingResponse(response, onText);
+    } else {
+        // Local Llama mode
+        if (!llamaBaseUrl) {
+            throw new Error('Llama server is not running');
+        }
+
+        const response = await fetch(`${llamaBaseUrl}/v1/chat/completions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                model: 'local',
+                messages,
+                stream: true,
+                max_tokens: 2048,
+                chat_template_kwargs: {
+                    enable_thinking: false,
+                },
+            }),
+        });
+
+        if (!response.ok || !response.body) {
+            const errorText = await response.text();
+            throw new Error(`Llama server returned HTTP ${response.status}: ${errorText}`);
+        }
+
+        return readStreamingResponse(response, onText);
     }
-
-    return readStreamingResponse(response, onText);
 }
 
 async function sendToLlama(transcription) {
@@ -423,42 +555,100 @@ async function startLlamaServer(executablePath, modelPath, projectorPath) {
 }
 
 async function initializeLocalSession(model, whisperModel, profile, customPrompt) {
-    console.log('[LocalAI] Initializing native local session:', { model, whisperModel, profile });
+    console.log('[LocalAI] Initializing session:', { model, whisperModel, profile, isExternal: isExternalMode(model) });
     sendToRenderer('session-initializing', true);
 
     try {
         closeLocalSession();
         initializationController = new AbortController();
-        llamaCacheSnapshot = getDirectoryEntries(path.join(getModelsDirectory(), 'llama'));
         currentSystemPrompt = getSystemPrompt(profile, customPrompt, false);
-        llamaModel = model;
 
-        const nativeFiles = await prepareNativeFiles(model, whisperModel, initializationController.signal);
-        validatePreparedNativeFiles(nativeFiles);
+        // Check if external mode
+        if (isExternalMode(model)) {
+            // Validate external config before any downloads
+            const validation = validateExternalConfig();
+            if (!validation.valid) {
+                // Send pre-session error for config validation failures
+                sendToRenderer('pre-session-error', validation.errors.join('; '));
+                throw new Error(validation.errors.join('; '));
+            }
 
-        sendToRenderer('update-status', 'Starting Whisper...');
-        sendDownloadProgress('Starting Whisper');
-        await startWhisperServer(nativeFiles.whisperBinaryPath, nativeFiles.whisperModelPath);
+            // Set external backend
+            externalBackend = validation.config;
+            llamaCacheSnapshot = new Set(); // No Llama cache for external mode
 
-        sendToRenderer('update-status', 'Loading local language model...');
-        sendDownloadProgress('Loading language model');
-        await startLlamaServer(nativeFiles.llamaBinaryPath, nativeFiles.llamaModelPath, nativeFiles.projectorPath);
+            // Only prepare Whisper files for external mode
+            sendToRenderer('update-status', 'Preparing Whisper...');
+            sendDownloadProgress('Checking Whisper runner');
+            const whisperBinaryPath = await ensureNativeBinary('whisper', (progress) => {
+                sendToRenderer('update-status', formatDownloadStatus('Whisper runner', progress));
+                sendDownloadProgress('Whisper runner', progress);
+            }, initializationController.signal);
 
-        isSpeaking = false;
-        speechBuffers = [];
-        silenceFrameCount = 0;
-        speechFrameCount = 0;
-        resampleRemainder = Buffer.alloc(0);
-        localConversationHistory = [];
+            sendToRenderer('whisper-downloading', true);
+            let whisperModelPath;
+            try {
+                sendDownloadProgress('Checking Whisper model');
+                whisperModelPath = await ensureWhisperModel(whisperModel, (progress) => {
+                    sendToRenderer('update-status', formatDownloadStatus('Whisper model', progress));
+                    sendDownloadProgress('Whisper model', progress);
+                }, initializationController.signal);
+            } finally {
+                sendToRenderer('whisper-downloading', false);
+            }
 
-        initializeNewSession(profile, customPrompt);
-        isLocalActive = true;
-        initializationController = null;
-        sendToRenderer('local-ai-download-progress', { active: false });
-        sendToRenderer('session-initializing', false);
-        sendToRenderer('update-status', 'Local AI ready - Listening...');
-        console.log('[LocalAI] Native session initialized successfully');
-        return true;
+            // Start only Whisper server
+            sendToRenderer('update-status', 'Starting Whisper...');
+            sendDownloadProgress('Starting Whisper');
+            await startWhisperServer(whisperBinaryPath, whisperModelPath);
+
+            isSpeaking = false;
+            speechBuffers = [];
+            silenceFrameCount = 0;
+            speechFrameCount = 0;
+            resampleRemainder = Buffer.alloc(0);
+            localConversationHistory = [];
+
+            initializeNewSession(profile, customPrompt);
+            isLocalActive = true;
+            initializationController = null;
+            sendToRenderer('local-ai-download-progress', { active: false });
+            sendToRenderer('session-initializing', false);
+            sendToRenderer('update-status', `External AI ready - Listening... (model: ${externalBackend.model})`);
+            console.log('[LocalAI] External session initialized successfully');
+            return true;
+        } else {
+            // Local GGUF mode - existing behavior
+            llamaCacheSnapshot = getDirectoryEntries(path.join(getModelsDirectory(), 'llama'));
+            llamaModel = model;
+
+            const nativeFiles = await prepareNativeFiles(model, whisperModel, initializationController.signal);
+            validatePreparedNativeFiles(nativeFiles);
+
+            sendToRenderer('update-status', 'Starting Whisper...');
+            sendDownloadProgress('Starting Whisper');
+            await startWhisperServer(nativeFiles.whisperBinaryPath, nativeFiles.whisperModelPath);
+
+            sendToRenderer('update-status', 'Loading local language model...');
+            sendDownloadProgress('Loading language model');
+            await startLlamaServer(nativeFiles.llamaBinaryPath, nativeFiles.llamaModelPath, nativeFiles.projectorPath);
+
+            isSpeaking = false;
+            speechBuffers = [];
+            silenceFrameCount = 0;
+            speechFrameCount = 0;
+            resampleRemainder = Buffer.alloc(0);
+            localConversationHistory = [];
+
+            initializeNewSession(profile, customPrompt);
+            isLocalActive = true;
+            initializationController = null;
+            sendToRenderer('local-ai-download-progress', { active: false });
+            sendToRenderer('session-initializing', false);
+            sendToRenderer('update-status', 'Local AI ready - Listening...');
+            console.log('[LocalAI] Native session initialized successfully');
+            return true;
+        }
     } catch (error) {
         const wasCancelled = error.name === 'AbortError' || initializationController?.signal.aborted;
         if (wasCancelled) {
@@ -467,7 +657,8 @@ async function initializeLocalSession(model, whisperModel, profile, customPrompt
             console.error('[LocalAI] Initialization error:', error);
         }
         closeLocalSession();
-        if (wasCancelled) {
+        // Only remove Llama cache for local mode cancellation
+        if (wasCancelled && !isExternalMode(model)) {
             removeNewLlamaCacheEntries();
         }
         sendToRenderer('local-ai-download-progress', { active: false });
@@ -497,6 +688,7 @@ function closeLocalSession() {
     llamaBaseUrl = null;
     whisperBaseUrl = null;
     llamaModel = null;
+    externalBackend = null;
     isSpeaking = false;
     speechBuffers = [];
     silenceFrameCount = 0;
@@ -515,7 +707,10 @@ async function cancelLocalInitialization() {
     stopNativeServer(llamaProcess);
     stopNativeServer(whisperProcess);
     await new Promise(resolve => setTimeout(resolve, 300));
-    removeNewLlamaCacheEntries();
+    // Only remove Llama cache for local mode
+    if (llamaProcess) {
+        removeNewLlamaCacheEntries();
+    }
     sendToRenderer('local-ai-download-progress', { active: false });
     sendToRenderer('session-initializing', false);
     return true;
@@ -526,8 +721,17 @@ function isLocalSessionActive() {
 }
 
 async function sendLocalText(text) {
-    if (!isLocalActive || !llamaProcess) {
+    if (!isLocalActive) {
         return { success: false, error: 'No active local session' };
+    }
+
+    // Check appropriate backend based on mode
+    const isExternal = !!externalBackend;
+    if (isExternal && !externalBackend) {
+        return { success: false, error: 'No external backend configured' };
+    }
+    if (!isExternal && !llamaProcess) {
+        return { success: false, error: 'No local Llama process' };
     }
 
     try {
@@ -539,8 +743,17 @@ async function sendLocalText(text) {
 }
 
 async function sendLocalImage(base64Data, prompt) {
-    if (!isLocalActive || !llamaProcess) {
+    if (!isLocalActive) {
         return { success: false, error: 'No active local session' };
+    }
+
+    // Check appropriate backend based on mode
+    const isExternal = !!externalBackend;
+    if (isExternal && !externalBackend) {
+        return { success: false, error: 'No external backend configured' };
+    }
+    if (!isExternal && !llamaProcess) {
+        return { success: false, error: 'No local Llama process' };
     }
 
     const userMessage = {
@@ -581,7 +794,7 @@ async function sendLocalImage(base64Data, prompt) {
         }
 
         sendToRenderer('update-status', 'Listening...');
-        return { success: true, text: fullText, model: llamaModel };
+        return { success: true, text: fullText, model: isExternal ? externalBackend.model : llamaModel };
     } catch (error) {
         console.error('[LocalAI] Image error:', error);
         sendToRenderer('update-status', 'Local AI image error: ' + error.message);
