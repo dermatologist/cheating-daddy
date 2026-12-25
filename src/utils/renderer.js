@@ -241,6 +241,15 @@ async function startCapture(screenshotIntervalSeconds = 5, imageQuality = 'mediu
                 audio: false, // Don't use browser audio on macOS
             });
 
+            // Log which screen is being captured
+            const videoTrack = mediaStream.getVideoTracks()[0];
+            const settings = videoTrack.getSettings();
+            const label = videoTrack.label || 'Unknown screen';
+            console.log('=== SCREEN CAPTURED ===');
+            console.log(`Screen: ${label}`);
+            console.log(`Resolution: ${settings.width}x${settings.height}`);
+            console.log(`Frame Rate: ${settings.frameRate}`);
+            console.log('======================');
             console.log('macOS screen capture started - audio handled by SystemAudioDump');
 
             if (audioMode === 'mic_only' || audioMode === 'both') {
@@ -281,6 +290,15 @@ async function startCapture(screenshotIntervalSeconds = 5, imageQuality = 'mediu
                     },
                 });
 
+                // Log which screen is being captured
+                const videoTrack = mediaStream.getVideoTracks()[0];
+                const settings = videoTrack.getSettings();
+                const label = videoTrack.label || 'Unknown screen';
+                console.log('=== SCREEN CAPTURED ===');
+                console.log(`Screen: ${label}`);
+                console.log(`Resolution: ${settings.width}x${settings.height}`);
+                console.log(`Frame Rate: ${settings.frameRate}`);
+                console.log('======================');
                 console.log('Linux system audio capture via getDisplayMedia succeeded');
 
                 // Setup audio processing for Linux system audio
@@ -297,6 +315,16 @@ async function startCapture(screenshotIntervalSeconds = 5, imageQuality = 'mediu
                     },
                     audio: false,
                 });
+
+                // Log which screen is being captured
+                const videoTrack = mediaStream.getVideoTracks()[0];
+                const settings = videoTrack.getSettings();
+                const label = videoTrack.label || 'Unknown screen';
+                console.log('=== SCREEN CAPTURED (FALLBACK) ===');
+                console.log(`Screen: ${label}`);
+                console.log(`Resolution: ${settings.width}x${settings.height}`);
+                console.log(`Frame Rate: ${settings.frameRate}`);
+                console.log('======================================');
             }
 
             // Additionally get microphone input for Linux based on audio mode
@@ -342,6 +370,15 @@ async function startCapture(screenshotIntervalSeconds = 5, imageQuality = 'mediu
                 },
             });
 
+            // Log which screen is being captured
+            const videoTrack = mediaStream.getVideoTracks()[0];
+            const settings = videoTrack.getSettings();
+            const label = videoTrack.label || 'Unknown screen';
+            console.log('=== SCREEN CAPTURED ===');
+            console.log(`Screen: ${label}`);
+            console.log(`Resolution: ${settings.width}x${settings.height}`);
+            console.log(`Frame Rate: ${settings.frameRate}`);
+            console.log('======================');
             console.log('Windows capture started with loopback audio');
 
             // Setup audio processing for Windows loopback audio only
@@ -573,12 +610,21 @@ If its a question about the website, give me the answer no bs, complete answer.
 If its a mcq question, give me the answer no bs, complete answer.`;
 
 async function captureManualScreenshot(imageQuality = null) {
-    console.log('Manual screenshot triggered');
+    console.log('=== MANUAL SCREENSHOT TRIGGERED ===');
     const quality = imageQuality || currentImageQuality;
 
     if (!mediaStream) {
         console.error('No media stream available');
         return;
+    }
+
+    // Log which screen is being captured
+    const videoTrack = mediaStream.getVideoTracks()[0];
+    if (videoTrack) {
+        const settings = videoTrack.getSettings();
+        const label = videoTrack.label || 'Unknown screen';
+        console.log(`Capturing from: ${label}`);
+        console.log(`Resolution: ${settings.width}x${settings.height}`);
     }
 
     // Lazy init of video element
@@ -653,6 +699,7 @@ async function captureManualScreenshot(imageQuality = null) {
                 }
 
                 console.log(`Sending image: ${destW}x${destH}, ~${Math.round(base64data.length / 1024)}KB`);
+                console.log('========================================');
 
                 // Send image with prompt to HTTP API (response streams via IPC events)
                 const result = await ipcRenderer.invoke('send-image-content', {

@@ -21,6 +21,9 @@ function createWindow(sendToRenderer, geminiSessionRef) {
         transparent: true,
         hasShadow: false,
         alwaysOnTop: process.platform === 'win32',
+        // Disable sandbox for SystemAudioDump compatibility on macOS
+        // See: https://github.com/TeamNewPipe/SAD/issues/12
+        ...(process.platform === 'darwin' ? { sandbox: false } : {}),
         webPreferences: {
             nodeIntegration: true,
             contextIsolation: false, // TODO: change to true
