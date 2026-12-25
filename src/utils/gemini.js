@@ -36,6 +36,7 @@ function formatSpeakerResults(results) {
     // Use appropriate speaker labels based on profile
     const speakerLabels = {
         interview: { speaker1: 'Interviewer', speaker2: 'Candidate' },
+        interviewer: { speaker1: 'Candidate', speaker2: 'Interviewer' },
         research: { speaker1: 'Colleague', speaker2: 'You' },
         meeting: { speaker1: 'Participant', speaker2: 'You' },
         presentation: { speaker1: 'Audience', speaker2: 'You' },
@@ -87,6 +88,7 @@ function buildContextMessage() {
     // Use appropriate speaker labels based on profile
     const speakerLabels = {
         interview: { speaker1: 'Interviewer', speaker2: 'Candidate' },
+        interviewer: { speaker1: 'Candidate', speaker2: 'Interviewer' },
         research: { speaker1: 'Colleague', speaker2: 'You' },
         meeting: { speaker1: 'Participant', speaker2: 'You' },
         presentation: { speaker1: 'Audience', speaker2: 'You' },

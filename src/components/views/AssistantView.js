@@ -369,6 +369,7 @@ export class AssistantView extends LitElement {
     getProfileNames() {
         return {
             interview: 'Job Interview',
+            interviewer: 'Interviewer Assistant',
             research: 'Research Meeting',
             meeting: 'Business Meeting',
             presentation: 'Presentation',
